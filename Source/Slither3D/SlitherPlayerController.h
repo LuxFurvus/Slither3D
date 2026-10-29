@@ -5,7 +5,7 @@
 
 
 UCLASS()
-class ASlitherPlayerController : public AActor
+class ASlitherPlayerController : public APlayerController
 {
     GENERATED_BODY()
 public:
