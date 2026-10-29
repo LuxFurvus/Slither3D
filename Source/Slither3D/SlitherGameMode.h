@@ -13,4 +13,10 @@ class ASlitherGameMode : public AGameMode
 private:
 
     ASlitherGameMode();
+
+    void PostLogin(
+        APlayerController* NewPlayer) override;
+
+    void Logout(
+        AController* Exiting) override;
 };

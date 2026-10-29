@@ -1,6 +1,8 @@
 ﻿
 #pragma once
 
+#include "GameFramework/PlayerController.h"
+
 #include "SlitherPlayerController.generated.h"
 
 
