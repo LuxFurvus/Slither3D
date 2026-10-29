@@ -17,7 +17,7 @@ public:
     int32 Nutrition = 5;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly,
-        Category = "Food", meta = (ClampMin = "0.1", ClampMax = "1.0"))
+        Category = "Food", meta = (ClampMin = "0.0", ClampMax = "1.0"))
     float SpawnProbability = 1.0f;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly,
