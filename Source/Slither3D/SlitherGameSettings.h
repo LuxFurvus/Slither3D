@@ -3,7 +3,7 @@
 
 #include "Engine/DataAsset.h"
 
-#include "SlitherFoodType.h"
+#include "SlitherGameSettingsTypes.h"
 
 #include "SlitherGameSettings.generated.h"
 
@@ -13,5 +13,26 @@ class USlitherGameSettings : public UDataAsset
 {
     GENERATED_BODY()
 public:
-    
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+    FSlitherArenaSettings ArenaSettings;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+    FSlitherSettingsRespawn RespawnSettings;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+    FSlitherSettingsNetwork NetworkSettings;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+    FSlitherSettingsMovement MovementSettings;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+    FSlitherSettingsBody BodySettings;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+    FSlitherSettingsGrowth GrowthSettings;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+    FSlitherSettingsFood FoodSettings;
+
 };
