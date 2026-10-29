@@ -8,7 +8,7 @@
 #include "SlitherGameSettings.generated.h"
 
 
-UCLASS()
+UCLASS(BlueprintType)
 class USlitherGameSettings : public UDataAsset
 {
     GENERATED_BODY()
