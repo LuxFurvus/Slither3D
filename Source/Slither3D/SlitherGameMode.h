@@ -10,5 +10,7 @@ UCLASS()
 class ASlitherGameMode : public AGameMode
 {
     GENERATED_BODY()
-public:
+private:
+
+    ASlitherGameMode();
 };
