@@ -146,6 +146,8 @@ public:
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly,
         Category = "Food", meta = (ClampMin = "0"))
     int32 MaxDeathFoodCount = 1000;
+
+    FSlitherSettingsFood();
 };
 
 
