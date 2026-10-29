@@ -1,0 +1,7 @@
+.vsconfig
+.vs/
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+.idea/
