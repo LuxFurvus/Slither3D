@@ -15,7 +15,7 @@ class USlitherGameSettings : public UDataAsset
 public:
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
-    FSlitherArenaSettings ArenaSettings;
+    FSlitherSettingsArena ArenaSettings;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
     FSlitherSettingsRespawn RespawnSettings;

@@ -1,15 +1,15 @@
 ﻿
 #pragma once
 
+#include "CoreMinimal.h"
+
 #include "SlitherFoodType.h"
 
 #include "SlitherGameSettingsTypes.generated.h"
 
 
-struct FSlitherFoodType;
-
 USTRUCT(BlueprintType)
-struct FSlitherArenaSettings
+struct FSlitherSettingsArena
 {
     GENERATED_BODY()
 public:
@@ -37,19 +37,19 @@ struct FSlitherSettingsNetwork
 public:
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly,
-        meta = (ClampMin = "0.0"))
+        meta = (ClampMin = "10.0"))
     float ServerSimulationRate = 30.0f;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly,
-        meta = (ClampMin = "0.0"))
+        meta = (ClampMin = "10.0"))
     float InputSendRate = 20.0f;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly,
-        meta = (ClampMin = "0.0"))
+        meta = (ClampMin = "10.0"))
     float WormStatePublishRate = 20.0f;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly,
-        meta = (ClampMin = "0.0", Units = "s"))
+        meta = (ClampMin = "0.1", Units = "s"))
     float ClientInterpolationDelay = 0.1f;
 };
 
@@ -106,16 +106,16 @@ public:
     int32 InitialMass = 100;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly,
-        meta = (ClampMin = "2"))
+        meta = (ClampMin = "2", ToolTip="Element count with head"))
     int32 InitialElementCount = 8;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly,
-        meta = (ClampMin = "2"))
+        meta = (ClampMin = "2", ToolTip="Element count with head"))
     int32 MaxElementCount = 128;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly,
         meta = (ClampMin = "0.0", Units = "cm"))
-    float LengthPerMass = 5.0f;
+    float LengthPerMassUnit = 5.0f;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly,
         meta = (ClampMin = "1"))
