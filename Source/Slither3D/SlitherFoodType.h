@@ -13,5 +13,5 @@ public:
 
     const float Radius;
 
-    const FLinearColor Color;
+    const FLinearColor FoodColor;
 };
