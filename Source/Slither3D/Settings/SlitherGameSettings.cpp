@@ -92,23 +92,23 @@ constexpr bool FSlitherGameSettings::HasValidGrowthRelations()
 
 static_assert(
     FSlitherSettingsArena::ArenaWidth >= 1000.0,
-    "Arena.ArenaWidth must be finite and at least 1000.");
+    "Arena.ArenaWidth must be at least 1000.");
 
 static_assert(
     FSlitherSettingsArena::ArenaHeight >= 1000.0,
-    "Arena.ArenaHeight must be finite and at least 1000.");
+    "Arena.ArenaHeight must be at least 1000.");
 
 static_assert(
     FSlitherSettingsArena::FloorThickness > 0.0,
-    "Arena.FloorThickness must be finite and positive.");
+    "Arena.FloorThickness must be positive.");
 
 static_assert(
     FSlitherSettingsArena::WallThickness > 0.0,
-    "Arena.WallThickness must be finite and positive.");
+    "Arena.WallThickness must be positive.");
 
 static_assert(
     FSlitherSettingsArena::WallHeight > 0.0,
-    "Arena.WallHeight must be finite and positive.");
+    "Arena.WallHeight must be positive.");
 
 static_assert(
     FSlitherSettingsArena::WallHeight >= 2.0 * FSlitherSettingsBody::HeadRadius,
@@ -133,6 +133,40 @@ static_assert(
 static_assert(
     FSlitherSettingsNetwork::ClientInterpolationDelay >= 0.1f,
     "Network.ClientInterpolationDelay must be at least 0.1 seconds.");
+
+static_assert(
+    FSlitherSettingsNetwork::ServerSimulationInterval > 0.0,
+    "Network.ServerSimulationInterval must be positive.");
+
+static_assert(
+    FSlitherSettingsNetwork::InputSendInterval > 0.0,
+    "Network.InputSendInterval must be positive.");
+
+static_assert(
+    FSlitherSettingsNetwork::WormStatePublishInterval > 0.0,
+    "Network.WormStatePublishInterval must be positive.");
+
+static_assert(
+    FSlitherSettingsNetwork::MaxCatchUpSubsteps > 0,
+    "Network.MaxCatchUpSubsteps must be positive.");
+
+static_assert(
+    FSlitherSettingsNetwork::InputTimeout > FSlitherSettingsNetwork::InputSendInterval
+        && FSlitherSettingsNetwork::InputTimeout <= FLT_MAX,
+    "Network.InputTimeout must be exceed InputSendInterval.");
+
+static_assert(
+    FSlitherSettingsNetwork::InputBurstCapacity > 0,
+    "Network.InputBurstCapacity must be positive.");
+
+static_assert(
+    FSlitherSettingsNetwork::MaxSnapshotCount >= 2,
+    "Network.MaxSnapshotCount must be at least 2.");
+
+static_assert(
+    FSlitherSettingsMovement::AimDeadZone > 0.0f
+        && FSlitherSettingsMovement::AimDeadZone <= FLT_MAX,
+    "Movement.AimDeadZone must be positive.");
 
 static_assert(
     FSlitherSettingsMovement::BaseSpeed >= 100.0f,

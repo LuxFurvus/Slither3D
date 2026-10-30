@@ -33,11 +33,25 @@ public:
 
     static constexpr float ServerSimulationRate = 30.0f;
 
+    static constexpr double ServerSimulationInterval = 1.0 / ServerSimulationRate;
+
+    static constexpr int32 MaxCatchUpSubsteps = 4;
+
     static constexpr float InputSendRate = 20.0f;
+
+    static constexpr double InputSendInterval = 1.0 / InputSendRate;
+
+    static constexpr float InputTimeout = 0.5f;
+
+    static constexpr int32 InputBurstCapacity = 4;
 
     static constexpr float WormStatePublishRate = 20.0f;
 
+    static constexpr double WormStatePublishInterval = 1.0 / WormStatePublishRate;
+
     static constexpr float ClientInterpolationDelay = 0.1f;
+
+    static constexpr int32 MaxSnapshotCount = 32;
 };
 
 struct FSlitherSettingsMovement
@@ -49,6 +63,8 @@ public:
     static constexpr float BoostSpeed = 900.0f;
 
     static constexpr float MaxTurnRate = 180.0f;
+
+    static constexpr float AimDeadZone = 1.0f;
 };
 
 struct FSlitherSettingsBody
