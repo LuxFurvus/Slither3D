@@ -38,9 +38,17 @@ private:
 
 private:
 
+    ASlitherArena();
+
     void UpdateGeometry() const;
 
-public:
+    double GetGameplayPlaneZ() const;
 
-    ASlitherArena();
+    FPlane GetGameplayPlane() const;
+
+    FBox2D GetPlayableBounds() const;
+
+    bool CanPlaceCircle(
+        const FVector2D& Center,
+        const double Radius) const;
 };

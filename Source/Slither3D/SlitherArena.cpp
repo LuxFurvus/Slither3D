@@ -56,6 +56,21 @@ void ASlitherArena::UpdateGeometry() const
     PositiveYWall->SetRelativeLocation(PositiveYWallLocation);
 }
 
+double ASlitherArena::GetGameplayPlaneZ() const
+{
+    return 0;
+}
+
+FPlane ASlitherArena::GetGameplayPlane() const
+{
+    return 0;
+}
+
+FBox2D ASlitherArena::GetPlayableBounds() const
+{
+    return 0;
+}
+
 ASlitherArena::ASlitherArena()
 {
     PrimaryActorTick.bCanEverTick = false;
@@ -107,4 +122,31 @@ ASlitherArena::ASlitherArena()
     }
 
     UpdateGeometry();
+}
+
+bool ASlitherArena::CanPlaceCircle(
+    const FVector2D& Center,
+    const double Radius) const
+{
+    const bool CenterXIsFinite = FMath::IsFinite(Center.X);
+    const bool CenterYIsFinite = FMath::IsFinite(Center.Y);
+    const bool RadiusIsFinite = FMath::IsFinite(Radius);
+
+    if (!CenterXIsFinite || !CenterYIsFinite
+        || !RadiusIsFinite || Radius <= 0.0)
+    {
+        return false;
+    }
+
+    const FBox2D Bounds = GetPlayableBounds();
+
+    const double MinimumX = Bounds.Min.X + Radius;
+    const double MaximumX = Bounds.Max.X - Radius;
+    const double MinimumY = Bounds.Min.Y + Radius;
+    const double MaximumY = Bounds.Max.Y - Radius;
+
+    return Center.X >= MinimumX
+        && Center.X <= MaximumX
+        && Center.Y >= MinimumY
+        && Center.Y <= MaximumY;
 }
