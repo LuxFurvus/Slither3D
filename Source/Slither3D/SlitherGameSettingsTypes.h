@@ -77,15 +77,10 @@ struct FSlitherSettingsFood
 {
 private:
 
-    static constexpr FColor GreenSrgbColor{102, 204, 102, 255};
-    static constexpr FColor BlueSrgbColor{102, 204, 255, 255};
-    static constexpr FColor RedSrgbColor{255, 102, 102, 255};
-    static constexpr FColor GoldSrgbColor{255, 204, 51, 255};
-
-    static constexpr FLinearColor GreenColor{GreenSrgbColor};
-    static constexpr FLinearColor BlueColor{BlueSrgbColor};
-    static constexpr FLinearColor RedColor{RedSrgbColor};
-    static constexpr FLinearColor GoldColor{GoldSrgbColor};
+    static constexpr FLinearColor GreenColor{102, 204, 102, 255};
+    static constexpr FLinearColor BlueColor{102, 204, 255, 255};
+    static constexpr FLinearColor RedColor{255, 102, 102, 255};
+    static constexpr FLinearColor GoldColor{255, 204, 51, 255};
 
 public:
 
@@ -104,13 +99,4 @@ public:
     static constexpr float DeathFoodLifetime = 30.0f;
 
     static constexpr int32 MaxDeathFoodCount = 1000;
-
-private:
-
-    static constexpr bool IsFoodTypeValid(
-        const FSlitherFoodType& FoodType);
-
-public:
-
-    static constexpr bool HasValidFoodTypes();
 };

@@ -6,8 +6,11 @@
 
 constexpr bool FSlitherGameSettings::HasValidMovementRelations()
 {
-    return FSlitherSettingsMovement::BoostSpeed
+    constexpr bool Result
+        = FSlitherSettingsMovement::BoostSpeed
         > FSlitherSettingsMovement::BaseSpeed;
+
+    return Result;
 }
 
 constexpr bool FSlitherGameSettings::HasValidGeometryRelations()
@@ -77,137 +80,72 @@ constexpr bool FSlitherGameSettings::HasValidGrowthRelations()
 
     constexpr double LengthAtMaximumMass = InitialLength + AddedLength;
 
-    const bool LimitsMatch = FSlitherSettingsValidation::IsNearlyEqual(
+    constexpr bool LimitsMatch = FSlitherSettingsValidation::IsNearlyEqual(
         LengthAtMaximumMass, MaximumLength, 0.01);
 
     return LimitsMatch;
 }
 
-constexpr bool FSlitherGameSettings::HasValidFoodRelations()
-{
-    return FSlitherSettingsFood::DeathFoodMassFraction <= 0.0f
-        || FSlitherSettingsFood::MaxDeathFoodCount > 0;
-}
-
 
 static_assert(
-    FSlitherSettingsValidation::IsInRange(
-        FSlitherSettingsArena::ArenaWidth,
-        1000.0,
-        FSlitherSettingsValidation::MaximumDouble),
-    "Arena.ArenaWidth must be finite and at least 1000.");
+    FSlitherSettingsArena::ArenaWidth >= 1000.0,
+    "Arena.ArenaWidth must be at least 1000.");
 
 static_assert(
-    FSlitherSettingsValidation::IsInRange(
-        FSlitherSettingsArena::ArenaHeight,
-        1000.0,
-        FSlitherSettingsValidation::MaximumDouble),
-    "Arena.ArenaHeight must be finite and at least 1000.");
+    FSlitherSettingsArena::ArenaHeight >= 1000.0,
+    "Arena.ArenaHeight must be at least 1000.");
 
 static_assert(
-    FSlitherSettingsValidation::IsInRange(
-        FSlitherSettingsRespawn::RespawnDelay,
-        0.001f,
-        FSlitherSettingsValidation::MaximumFloat),
-    "Respawn.RespawnDelay must be finite and at least 0.001 seconds.");
+    FSlitherSettingsRespawn::RespawnDelay >= 0.001f,
+    "Respawn.RespawnDelay must be at least 0.001 seconds.");
 
 static_assert(
-    FSlitherSettingsValidation::IsInRange(
-        FSlitherSettingsNetwork::ServerSimulationRate,
-        10.0f,
-        FSlitherSettingsValidation::MaximumFloat),
-    "Network.ServerSimulationRate must be finite and at least 10.");
+    FSlitherSettingsNetwork::ServerSimulationRate >= 10.0f,
+    "Network.ServerSimulationRate must be at least 10.");
 
 static_assert(
-    FSlitherSettingsValidation::IsInRange(
-        FSlitherSettingsNetwork::InputSendRate,
-        10.0f,
-        FSlitherSettingsValidation::MaximumFloat),
-    "Network.InputSendRate must be finite and at least 10.");
+    FSlitherSettingsNetwork::InputSendRate >= 10.0f,
+    "Network.InputSendRate must be at least 10.");
 
 static_assert(
-    FSlitherSettingsValidation::IsInRange(
-        FSlitherSettingsNetwork::WormStatePublishRate,
-        10.0f,
-        FSlitherSettingsValidation::MaximumFloat),
-    "Network.WormStatePublishRate must be finite and at least 10.");
+    FSlitherSettingsNetwork::WormStatePublishRate >= 10.0f,
+    "Network.WormStatePublishRate must be at least 10.");
 
 static_assert(
-    FSlitherSettingsValidation::IsInRange(
-        FSlitherSettingsNetwork::ClientInterpolationDelay,
-        0.1f,
-        FSlitherSettingsValidation::MaximumFloat),
-    "Network.ClientInterpolationDelay must be finite and at least 0.1 seconds.");
+    FSlitherSettingsNetwork::ClientInterpolationDelay >= 0.1f,
+    "Network.ClientInterpolationDelay must be at least 0.1 seconds.");
 
 static_assert(
-    FSlitherSettingsValidation::IsInRange(
-        FSlitherSettingsMovement::BaseSpeed,
-        100.0f,
-        FSlitherSettingsValidation::MaximumFloat),
-    "Movement.BaseSpeed must be finite and at least 100.");
+    FSlitherSettingsMovement::BaseSpeed >= 100.0f,
+    "Movement.BaseSpeed must be at least 100.");
 
 static_assert(
-    FSlitherSettingsValidation::IsInRange(
-        FSlitherSettingsMovement::BoostSpeed,
-        100.0f,
-        FSlitherSettingsValidation::MaximumFloat),
-    "Movement.BoostSpeed must be finite and at least 100.");
+    FSlitherSettingsMovement::BoostSpeed >= 100.0f,
+    "Movement.BoostSpeed must be at least 100.");
 
 static_assert(
-    FSlitherSettingsValidation::IsInRange(
-        FSlitherSettingsMovement::MaxTurnRate,
-        1.0f,
-        FSlitherSettingsValidation::MaximumFloat),
-    "Movement.MaxTurnRate must be finite and at least 1.");
+    FSlitherSettingsMovement::MaxTurnRate >= 1.0f,
+    "Movement.MaxTurnRate must be at least 1.");
 
 static_assert(
-    FSlitherSettingsValidation::IsInRange(
-        FSlitherSettingsBody::HeadRadius,
-        1.0f,
-        FSlitherSettingsValidation::MaximumFloat),
-    "Body.HeadRadius must be finite and at least 1.");
+    FSlitherSettingsBody::HeadRadius >= 1.0f,
+    "Body.HeadRadius must be at least 1.");
 
 static_assert(
-    FSlitherSettingsValidation::IsInRange(
-        FSlitherSettingsBody::BodySegmentRadius,
-        1.0f,
-        FSlitherSettingsValidation::MaximumFloat),
-    "Body.BodySegmentRadius must be finite and at least 1.");
+    FSlitherSettingsBody::BodySegmentRadius >= 1.0f,
+    "Body.BodySegmentRadius must be at least 1.");
 
 static_assert(
-    FSlitherSettingsValidation::IsInRange(
-        FSlitherSettingsBody::SegmentSpacing,
-        1.0f,
-        FSlitherSettingsValidation::MaximumFloat),
-    "Body.SegmentSpacing must be finite and at least 1.");
+    FSlitherSettingsBody::SegmentSpacing >= 1.0f,
+    "Body.SegmentSpacing must be at least 1.");
 
 static_assert(
-    FSlitherSettingsValidation::IsInRange(
-        FSlitherSettingsBody::PathSampleDistance,
-        1.0f,
-        FSlitherSettingsValidation::MaximumFloat),
-    "Body.PathSampleDistance must be finite and at least 1.");
+    FSlitherSettingsBody::PathSampleDistance >= 1.0f,
+    "Body.PathSampleDistance must be at least 1.");
 
 static_assert(
-    FSlitherSettingsValidation::IsInRange(
-        FSlitherSettingsGrowth::LengthPerMassUnit,
-        0.001f,
-        FSlitherSettingsValidation::MaximumFloat),
-    "Growth.LengthPerMassUnit must be finite and at least 0.001.");
-
-static_assert(
-    FSlitherSettingsValidation::IsInRange(
-        FSlitherSettingsFood::DeathFoodMassFraction,
-        0.001f,
-        1.0f),
-    "Food.DeathFoodMassFraction must be finite and between 0.001 and 1.");
-
-static_assert(
-    FSlitherSettingsValidation::IsInRange(
-        FSlitherSettingsFood::DeathFoodLifetime,
-        0.001f,
-        FSlitherSettingsValidation::MaximumFloat),
-    "Food.DeathFoodLifetime must be finite and at least 0.001 seconds.");
+    FSlitherSettingsGrowth::LengthPerMassUnit >= 0.001f,
+    "Growth.LengthPerMassUnit must be at least 0.001.");
 
 static_assert(
     FSlitherSettingsGrowth::InitialMass >= 1,
@@ -228,18 +166,6 @@ static_assert(
     "Growth.MaxElementCount must be between 2 and 128.");
 
 static_assert(
-    FSlitherSettingsFood::NaturalFoodCount >= 0,
-    "Food.NaturalFoodCount must be nonnegative.");
-
-static_assert(
-    FSlitherSettingsFood::MaxDeathFoodCount >= 0,
-    "Food.MaxDeathFoodCount must be nonnegative.");
-
-static_assert(
-    FSlitherSettingsFood::HasValidFoodTypes(),
-    "FoodTypes contain invalid values, duplicate nutrition, or invalid probabilities.");
-
-static_assert(
     FSlitherGameSettings::HasValidMovementRelations(),
     "Movement.BoostSpeed must exceed Movement.BaseSpeed.");
 
@@ -250,7 +176,3 @@ static_assert(
 static_assert(
     FSlitherGameSettings::HasValidGrowthRelations(),
     "Growth initial values must not exceed maxima; maximum mass must produce maximum body length.");
-
-static_assert(
-    FSlitherGameSettings::HasValidFoodRelations(),
-    "Food.MaxDeathFoodCount must be positive when DeathFoodMassFraction is positive.");

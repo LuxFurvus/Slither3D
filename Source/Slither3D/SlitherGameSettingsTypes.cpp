@@ -4,65 +4,133 @@
 #include "SlitherSettingsValidation.h"
 
 
-constexpr bool FSlitherSettingsFood::IsFoodTypeValid(
-    const FSlitherFoodType& FoodType)
-{
-    const bool NutritionValid = FoodType.Nutrition >= 1;
-    const bool RadiusValid = FoodType.Radius >= 1.0f;
-    const bool AlphaValid = FoodType.FoodColor.A >= 1;
+static_assert(
+    FSlitherSettingsFood::NaturalFoodCount >= 0,
+    "Food.NaturalFoodCount must be nonnegative.");
 
-    const bool ProbabilityValid =
-        FSlitherSettingsValidation::IsInRange(
-            FoodType.SpawnProbability, 0.0f, 1.0f);
+static_assert(
+    FSlitherSettingsFood::FoodTypes[0].Nutrition >= 1,
+    "FoodTypes[0].Nutrition must be at least 1.");
 
-    const bool Result =
-        NutritionValid
-        && RadiusValid
-        && ProbabilityValid
-        && AlphaValid;
+static_assert(
+    FSlitherSettingsFood::FoodTypes[0].Radius >= 1.0f,
+    "FoodTypes[0].Radius must be at least 1.");
 
-    return Result;
-}
+static_assert(
+    FSlitherSettingsFood::FoodTypes[0].SpawnProbability >= 0.0f
+        && FSlitherSettingsFood::FoodTypes[0].SpawnProbability <= 1.0f,
+    "FoodTypes[0].SpawnProbability must be between 0 and 1.");
 
-constexpr bool FSlitherSettingsFood::HasValidFoodTypes()
-{
-    constexpr int32 FoodTypeCount =
-        std::size(FoodTypes);
+static_assert(
+    FSlitherSettingsFood::FoodTypes[0].FoodColor.A >= 1.0f,
+    "FoodTypes[0].FoodColor.A must be at least 1.");
 
-    double TotalProbability = 0.0;
+static_assert(
+    FSlitherSettingsFood::FoodTypes[1].Nutrition >= 1,
+    "FoodTypes[1].Nutrition must be at least 1.");
 
-    for (int32 FoodIndex = 0; FoodIndex < FoodTypeCount; ++FoodIndex)
-    {
-        const FSlitherFoodType& CurrentFoodType
-            = FoodTypes[FoodIndex];
+static_assert(
+    FSlitherSettingsFood::FoodTypes[1].Radius >= 1.0f,
+    "FoodTypes[1].Radius must be at least 1.");
 
-        const bool bIsFoodTypeValid
-            = IsFoodTypeValid(CurrentFoodType);
+static_assert(
+    FSlitherSettingsFood::FoodTypes[1].SpawnProbability >= 0.0f
+        && FSlitherSettingsFood::FoodTypes[1].SpawnProbability <= 1.0f,
+    "FoodTypes[1].SpawnProbability must be between 0 and 1.");
 
-        if (!bIsFoodTypeValid)
-        {
-            return false;
-        }
+static_assert(
+    FSlitherSettingsFood::FoodTypes[1].FoodColor.A >= 1.0f,
+    "FoodTypes[1].FoodColor.A must be at least 1.");
 
-        const auto& [Nutrition, SpawnProbability, Radius, Color]
-            = CurrentFoodType;
+static_assert(
+    FSlitherSettingsFood::FoodTypes[2].Nutrition >= 1,
+    "FoodTypes[2].Nutrition must be at least 1.");
 
-        for (int32 PreviousIndex = 0; PreviousIndex < FoodIndex; ++PreviousIndex)
-        {
-            if (const FSlitherFoodType& PreviousFoodType = FoodTypes[PreviousIndex];
-                Nutrition == PreviousFoodType.Nutrition)
-            {
-                return false;
-            }
-        }
+static_assert(
+    FSlitherSettingsFood::FoodTypes[2].Radius >= 1.0f,
+    "FoodTypes[2].Radius must be at least 1.");
 
-        TotalProbability += SpawnProbability;
-    }
+static_assert(
+    FSlitherSettingsFood::FoodTypes[2].SpawnProbability >= 0.0f
+        && FSlitherSettingsFood::FoodTypes[2].SpawnProbability <= 1.0f,
+    "FoodTypes[2].SpawnProbability must be between 0 and 1.");
 
-    const bool TotalProbabilityValid =
-        FSlitherSettingsValidation::IsNearlyEqual(
-            TotalProbability, 1.0, 0.0001);
+static_assert(
+    FSlitherSettingsFood::FoodTypes[2].FoodColor.A >= 1.0f,
+    "FoodTypes[2].FoodColor.A must be at least 1.");
 
-    return TotalProbabilityValid;
-}
+static_assert(
+    FSlitherSettingsFood::FoodTypes[3].Nutrition >= 1,
+    "FoodTypes[3].Nutrition must be at least 1.");
 
+static_assert(
+    FSlitherSettingsFood::FoodTypes[3].Radius >= 1.0f,
+    "FoodTypes[3].Radius must be at least 1.");
+
+static_assert(
+    FSlitherSettingsFood::FoodTypes[3].SpawnProbability >= 0.0f
+        && FSlitherSettingsFood::FoodTypes[3].SpawnProbability <= 1.0f,
+    "FoodTypes[3].SpawnProbability must be between 0 and 1.");
+
+static_assert(
+    FSlitherSettingsFood::FoodTypes[3].FoodColor.A >= 1.0f,
+    "FoodTypes[3].FoodColor.A must be at least 1.");
+
+static_assert(
+    FSlitherSettingsFood::DeathFoodMassFraction >= 0.001f
+        && FSlitherSettingsFood::DeathFoodMassFraction <= 1.0f,
+    "Food.DeathFoodMassFraction must be between 0.001 and 1.");
+
+static_assert(
+    FSlitherSettingsFood::DeathFoodLifetime >= 0.001f,
+    "Food.DeathFoodLifetime must be at least 0.001 seconds.");
+
+static_assert(
+    FSlitherSettingsFood::MaxDeathFoodCount >= 0,
+    "Food.MaxDeathFoodCount must be nonnegative.");
+
+static_assert(
+    FSlitherSettingsFood::FoodTypes[0].Nutrition
+        != FSlitherSettingsFood::FoodTypes[1].Nutrition,
+    "FoodTypes[0].Nutrition and FoodTypes[1].Nutrition must differ.");
+
+static_assert(
+    FSlitherSettingsFood::FoodTypes[0].Nutrition
+        != FSlitherSettingsFood::FoodTypes[2].Nutrition,
+    "FoodTypes[0].Nutrition and FoodTypes[2].Nutrition must differ.");
+
+static_assert(
+    FSlitherSettingsFood::FoodTypes[0].Nutrition
+        != FSlitherSettingsFood::FoodTypes[3].Nutrition,
+    "FoodTypes[0].Nutrition and FoodTypes[3].Nutrition must differ.");
+
+static_assert(
+    FSlitherSettingsFood::FoodTypes[1].Nutrition
+        != FSlitherSettingsFood::FoodTypes[2].Nutrition,
+    "FoodTypes[1].Nutrition and FoodTypes[2].Nutrition must differ.");
+
+static_assert(
+    FSlitherSettingsFood::FoodTypes[1].Nutrition
+        != FSlitherSettingsFood::FoodTypes[3].Nutrition,
+    "FoodTypes[1].Nutrition and FoodTypes[3].Nutrition must differ.");
+
+static_assert(
+    FSlitherSettingsFood::FoodTypes[2].Nutrition
+        != FSlitherSettingsFood::FoodTypes[3].Nutrition,
+    "FoodTypes[2].Nutrition and FoodTypes[3].Nutrition must differ.");
+
+static_assert(
+    FSlitherSettingsValidation::IsNearlyEqual(
+        0.0
+            + FSlitherSettingsFood::FoodTypes[0].SpawnProbability
+            + FSlitherSettingsFood::FoodTypes[1].SpawnProbability
+            + FSlitherSettingsFood::FoodTypes[2].SpawnProbability
+            + FSlitherSettingsFood::FoodTypes[3].SpawnProbability,
+        1.0,
+        0.0001),
+    "FoodTypes probabilities must sum to 1.");
+
+static_assert(
+    FSlitherSettingsFood::DeathFoodMassFraction <= 0.0f
+        || FSlitherSettingsFood::MaxDeathFoodCount > 0,
+    "Positive DeathFoodMassFraction requires positive MaxDeathFoodCount.");

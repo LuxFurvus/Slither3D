@@ -10,6 +10,4 @@ public:
     static constexpr bool HasValidGeometryRelations();
 
     static constexpr bool HasValidGrowthRelations();
-
-    static constexpr bool HasValidFoodRelations();
 };
