@@ -1,41 +1,69 @@
 ﻿
 #include "SlitherGameSettingsTypes.h"
 
-FSlitherSettingsFood::FSlitherSettingsFood()
+#include "SlitherSettingsValidation.h"
+
+
+constexpr bool FSlitherSettingsFood::IsFoodTypeValid(
+    const FSlitherFoodType& FoodType)
 {
-    FSlitherFoodType GreenFoodType;
-    GreenFoodType.Nutrition = 5;
-    GreenFoodType.SpawnProbability = 0.60f;
-    GreenFoodType.Radius = 10.0f;
-    constexpr FColor GreenSrgbColor(102, 204, 102, 255);
-    GreenFoodType.Color
-        = FLinearColor::FromSRGBColor(GreenSrgbColor);
-    FoodTypes.Emplace(GreenFoodType);
+    const auto& [Nutrition, SpawnProbability, Radius, Color]
+        = FoodType;
 
-    FSlitherFoodType BlueFoodType;
-    BlueFoodType.Nutrition = 10;
-    BlueFoodType.SpawnProbability = 0.25f;
-    BlueFoodType.Radius = 14.0f;
-    constexpr FColor BlueSrgbColor(102, 204, 255, 255);
-    BlueFoodType.Color
-        = FLinearColor::FromSRGBColor(BlueSrgbColor);
-    FoodTypes.Emplace(BlueFoodType);
+    const bool ProbabilityValid = FSlitherSettingsValidation::IsInRange(
+        SpawnProbability, 0.0f, 1.0f);
 
-    FSlitherFoodType RedFoodType;
-    RedFoodType.Nutrition = 25;
-    RedFoodType.SpawnProbability = 0.10f;
-    RedFoodType.Radius = 18.0f;
-    constexpr FColor RedSrgbColor(255, 102, 102, 255);
-    RedFoodType.Color
-        = FLinearColor::FromSRGBColor(RedSrgbColor);
-    FoodTypes.Emplace(RedFoodType);
+    const bool NutritionValid = Nutrition > 1;
 
-    FSlitherFoodType GoldFoodType;
-    GoldFoodType.Nutrition = 50;
-    GoldFoodType.SpawnProbability = 0.05f;
-    GoldFoodType.Radius = 24.0f;
-    constexpr FColor GoldSrgbColor(255, 204, 51, 255);
-    GoldFoodType.Color
-        = FLinearColor::FromSRGBColor(GoldSrgbColor);
-    FoodTypes.Emplace(GoldFoodType);
+    const bool RadiusValid = Radius >= 1.0f;
+
+    const bool AlphaValid = Color.A >= 1.0f;
+
+    const bool Result = !NutritionValid || !RadiusValid
+        || !AlphaValid || !ProbabilityValid;
+
+    return Result;
 }
+
+constexpr bool FSlitherSettingsFood::HasValidFoodTypes()
+{
+    constexpr int32 FoodTypeCount =
+        std::size(FoodTypes);
+
+    double TotalProbability = 0.0;
+
+    for (int32 FoodIndex = 0; FoodIndex < FoodTypeCount; ++FoodIndex)
+    {
+        const FSlitherFoodType& CurrentFoodType
+            = FoodTypes[FoodIndex];
+
+        const bool bIsFoodTypeValid
+            = IsFoodTypeValid(CurrentFoodType);
+
+        if (!bIsFoodTypeValid)
+        {
+            return false;
+        }
+
+        const auto& [Nutrition, SpawnProbability, Radius, Color]
+            = CurrentFoodType;
+
+        for (int32 PreviousIndex = 0; PreviousIndex < FoodIndex; ++PreviousIndex)
+        {
+            if (const FSlitherFoodType& PreviousFoodType = FoodTypes[PreviousIndex];
+                Nutrition == PreviousFoodType.Nutrition)
+            {
+                return false;
+            }
+        }
+
+        TotalProbability += SpawnProbability;
+    }
+
+    const bool TotalProbabilityValid =
+        FMath::IsNearlyEqual(
+            TotalProbability, 1.0, 0.0001);
+
+    return TotalProbabilityValid;
+}
+

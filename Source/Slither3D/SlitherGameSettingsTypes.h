@@ -5,161 +5,112 @@
 
 #include "SlitherFoodType.h"
 
-#include "SlitherGameSettingsTypes.generated.h"
 
-
-USTRUCT(BlueprintType)
 struct FSlitherSettingsArena
 {
-    GENERATED_BODY()
 public:
 
-    UPROPERTY(BlueprintReadOnly,
-        Category = "Arena", meta = (ClampMin = "1000.0", Units = "cm"))
-    FVector2D ArenaSize = FVector2D(12000.0, 12000.0);
+    static constexpr double ArenaWidth = 12000.0;
+    static constexpr double ArenaHeight = 12000.0;
 };
 
-USTRUCT(BlueprintType)
 struct FSlitherSettingsRespawn
 {
-    GENERATED_BODY()
 public:
 
-    UPROPERTY(BlueprintReadOnly,
-        Category = "Respawn", meta = (ClampMin = "0.001", Units = "s"))
-    float RespawnDelay = 3.0f;
+    static constexpr float RespawnDelay = 3.0f;
 };
 
-USTRUCT(BlueprintType)
 struct FSlitherSettingsNetwork
 {
-    GENERATED_BODY()
 public:
 
-    UPROPERTY(BlueprintReadOnly,
-        Category = "Network", meta = (ClampMin = "10.0"))
-    float ServerSimulationRate = 30.0f;
+    static constexpr float ServerSimulationRate = 30.0f;
 
-    UPROPERTY(BlueprintReadOnly,
-        Category = "Network", meta = (ClampMin = "10.0"))
-    float InputSendRate = 20.0f;
+    static constexpr float InputSendRate = 20.0f;
 
-    UPROPERTY(BlueprintReadOnly,
-        Category = "Network", meta = (ClampMin = "10.0"))
-    float WormStatePublishRate = 20.0f;
+    static constexpr float WormStatePublishRate = 20.0f;
 
-    UPROPERTY(BlueprintReadOnly,
-        Category = "Network", meta = (ClampMin = "0.1", Units = "s"))
-    float ClientInterpolationDelay = 0.1f;
+    static constexpr float ClientInterpolationDelay = 0.1f;
 };
 
-USTRUCT(BlueprintType)
 struct FSlitherSettingsMovement
 {
-    GENERATED_BODY()
 public:
 
-    UPROPERTY(BlueprintReadOnly,
-        Category = "Movement", meta = (ClampMin = "100.0", Units = "cm/s"))
-    float BaseSpeed = 600.0f;
+    static constexpr float BaseSpeed = 600.0f;
 
-    UPROPERTY(BlueprintReadOnly,
-        Category = "Movement", meta = (ClampMin = "100.0", Units = "cm/s"))
-    float BoostSpeed = 900.0f;
+    static constexpr float BoostSpeed = 900.0f;
 
-    UPROPERTY(BlueprintReadOnly,
-        Category = "Movement", meta = (ClampMin = "1.0", Units = "deg/s"))
-    float MaxTurnRate = 180.0f;
+    static constexpr float MaxTurnRate = 180.0f;
 };
 
-USTRUCT(BlueprintType)
 struct FSlitherSettingsBody
 {
-    GENERATED_BODY()
 public:
 
-    UPROPERTY(BlueprintReadOnly,
-        Category = "Body", meta = (ClampMin = "1.0", Units = "cm"))
-    float HeadRadius = 32.0f;
+    static constexpr float HeadRadius = 32.0f;
 
-    UPROPERTY(BlueprintReadOnly,
-        Category = "Body", meta = (ClampMin = "1.0", Units = "cm"))
-    float BodySegmentRadius = 28.0f;
+    static constexpr float BodySegmentRadius = 28.0f;
 
-    UPROPERTY(BlueprintReadOnly,
-        Category = "Body", meta = (ClampMin = "1.0", Units = "cm"))
-    float SegmentSpacing = 50.0f;
+    static constexpr float SegmentSpacing = 50.0f;
 
-    UPROPERTY(BlueprintReadOnly,
-        Category = "Body", meta = (ClampMin = "1.0", Units = "cm"))
-    float PathSampleDistance = 25.0f;
+    static constexpr float PathSampleDistance = 25.0f;
 };
 
-USTRUCT(BlueprintType)
 struct FSlitherSettingsGrowth
 {
-    GENERATED_BODY()
 public:
 
-    UPROPERTY(BlueprintReadOnly,
-        Category = "Growth", meta = (ClampMin = "1"))
-    int32 InitialMass = 100;
+    static constexpr int32 InitialMass = 100;
 
-    UPROPERTY(BlueprintReadOnly,
-        Category = "Growth", meta = (ClampMin = "2",
-        ToolTip="Element count with head"))
-    int32 InitialElementCount = 8;
+    static constexpr int32 InitialElementCount = 8;
 
-    UPROPERTY(BlueprintReadOnly,
-        Category = "Growth", meta = (ClampMin = "2", ClampMax = "128",
-        ToolTip="Element count with head"))
-    int32 MaxElementCount = 128;
+    static constexpr int32 MaxElementCount = 128;
 
-    UPROPERTY(BlueprintReadOnly,
-        Category = "Growth", meta = (ClampMin = "0.001", Units = "cm"))
-    float LengthPerMassUnit = 5.0f;
+    static constexpr float LengthPerMassUnit = 5.0f;
 
-    UPROPERTY(BlueprintReadOnly,
-        Category = "Growth", meta = (ClampMin = "1"))
-    int32 MaxMass = 1300;
+    static constexpr int32 MaxMass = 1300;
 };
 
-USTRUCT(BlueprintType)
 struct FSlitherSettingsFood
 {
-    GENERATED_BODY()
-public:
+private:
 
-    UPROPERTY(BlueprintReadOnly,
-        Category = "Food", meta = (ClampMin = "0"))
-    int32 NaturalFoodCount = 750;
+    static constexpr FColor GreenSrgbColor{102, 204, 102, 255};
+    static constexpr FColor BlueSrgbColor{102, 204, 255, 255};
+    static constexpr FColor RedSrgbColor{255, 102, 102, 255};
+    static constexpr FColor GoldSrgbColor{255, 204, 51, 255};
 
-    UPROPERTY(BlueprintReadOnly, Category = "Food")
-    TArray<FSlitherFoodType> FoodTypes;
-
-    UPROPERTY(BlueprintReadOnly,
-        Category = "Food", meta = (ClampMin = "0.001", ClampMax = "1.0"))
-    float DeathFoodMassFraction = 0.5f;
-
-    UPROPERTY(BlueprintReadOnly,
-        Category = "Food", meta = (ClampMin = "0.001", Units = "s"))
-    float DeathFoodLifetime = 30.0f;
-
-    UPROPERTY(BlueprintReadOnly,
-        Category = "Food", meta = (ClampMin = "0"))
-    int32 MaxDeathFoodCount = 1000;
+    static constexpr FLinearColor GreenColor{GreenSrgbColor};
+    static constexpr FLinearColor BlueColor{BlueSrgbColor};
+    static constexpr FLinearColor RedColor{RedSrgbColor};
+    static constexpr FLinearColor GoldColor{GoldSrgbColor};
 
 public:
 
-    FSlitherSettingsFood();
+    static constexpr int32 NaturalFoodCount = 750;
+
+    static constexpr FSlitherFoodType FoodTypes[4] =
+    {
+        {.Nutrition = 5, .SpawnProbability = 0.60f, .Radius = 10.0f, .FoodColor = GreenColor},
+        {.Nutrition = 10, .SpawnProbability = 0.25f, .Radius = 14.0f, .FoodColor = BlueColor},
+        {.Nutrition = 25, .SpawnProbability = 0.10f, .Radius = 18.0f, .FoodColor = RedColor},
+        {.Nutrition = 50, .SpawnProbability = 0.05f, .Radius = 24.0f, .FoodColor = GoldColor}
+    };
+
+    static constexpr float DeathFoodMassFraction = 0.5f;
+
+    static constexpr float DeathFoodLifetime = 30.0f;
+
+    static constexpr int32 MaxDeathFoodCount = 1000;
+
+private:
+
+    static constexpr bool IsFoodTypeValid(
+        const FSlitherFoodType& FoodType);
+
+public:
+
+    static constexpr bool HasValidFoodTypes();
 };
-
-
-
-
-
-
-
-
-
-
