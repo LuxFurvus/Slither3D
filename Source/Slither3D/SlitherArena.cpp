@@ -12,7 +12,7 @@
 
 void ASlitherArena::ConfigureGeometryComponent(
     UStaticMeshComponent* GeometryComponent,
-    UStaticMesh* CubeMesh) const
+    UStaticMesh* CubeMesh)
 {
     const FName CollisionProfileName(TEXT("BlockAll"));
 
@@ -95,7 +95,24 @@ FPlane ASlitherArena::GetGameplayPlane() const
 
 FBox2D ASlitherArena::GetPlayableBounds() const
 {
-    return {};
+    constexpr double HalfWidth
+        = FSlitherSettingsArena::ArenaWidth * 0.5;
+    constexpr double HalfHeight
+        = FSlitherSettingsArena::ArenaHeight * 0.5;
+
+    const FVector ArenaLocation = GetActorLocation();
+
+    const FVector2D Minimum(
+        ArenaLocation.X - HalfWidth,
+        ArenaLocation.Y - HalfHeight);
+
+    const FVector2D Maximum(
+        ArenaLocation.X + HalfWidth,
+        ArenaLocation.Y + HalfHeight);
+
+    const FBox2D PlayableBounds(Minimum, Maximum);
+
+    return PlayableBounds;
 }
 
 void ASlitherArena::OnConstruction(const FTransform& Transform)

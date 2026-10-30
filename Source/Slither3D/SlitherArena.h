@@ -39,11 +39,20 @@ private:
 
 private:
 
-    void ConfigureGeometryComponent(
+    static void ConfigureGeometryComponent(
         UStaticMeshComponent* GeometryComponent,
-        UStaticMesh* CubeMesh) const;
+        UStaticMesh* CubeMesh);
 
     void UpdateGeometry() const;
+
+protected:
+
+    void OnConstruction(
+        const FTransform& Transform) override;
+
+public:
+
+    ASlitherArena();
 
     double GetGameplayPlaneZ() const;
 
@@ -54,12 +63,4 @@ private:
     bool CanPlaceCircle(
         const FVector2D& Center,
         const double Radius) const;
-
-protected:
-
-    void OnConstruction(const FTransform& Transform) override;
-
-public:
-
-    ASlitherArena();
 };
