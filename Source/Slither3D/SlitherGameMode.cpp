@@ -4,6 +4,7 @@
 #include "Logging/LogMacros.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/AssertionMacros.h"
 
@@ -12,6 +13,8 @@
 #include "SlitherGameState.h"
 #include "SlitherPlayerController.h"
 #include "SlitherPlayerState.h"
+#include "SlitherWormPawn.h"
+#include "Settings/SlitherGameSettingsTypes.h"
 
 ASlitherGameMode::ASlitherGameMode()
 {
@@ -21,11 +24,36 @@ ASlitherGameMode::ASlitherGameMode()
         = ASlitherPlayerState::StaticClass();
     PlayerControllerClass
         = ASlitherPlayerController::StaticClass();
+
+    FixedSpawnOffsets.Emplace(-500.0, -500.0);
+    FixedSpawnOffsets.Emplace(0.0, -500.0);
+    FixedSpawnOffsets.Emplace(500.0, -500.0);
+    FixedSpawnOffsets.Emplace(-500.0, 0.0);
+    FixedSpawnOffsets.Emplace(500.0, 0.0);
+    FixedSpawnOffsets.Emplace(-500.0, 500.0);
+    FixedSpawnOffsets.Emplace(0.0, 500.0);
+    FixedSpawnOffsets.Emplace(500.0, 500.0);
+
+    const int32 SpawnOffsetCount = FixedSpawnOffsets.Num();
+    check(SpawnOffsetCount == SpawnSlotCount);
+
+    SpawnSlotPawns.SetNum(SpawnSlotCount);
 }
 
-void ASlitherGameMode::InitializeArena()
+ASlitherArena* ASlitherGameMode::InitializeArena()
 {
+    const bool HasServerAuthority = HasAuthority();
+    check(HasServerAuthority);
+
+    if (ArenaInitializationAttempted)
+    {
+        ASlitherArena* ArenaPointer = GetArena();
+
+        return ArenaPointer;
+    }
+
     check(Arena == nullptr);
+    ArenaInitializationAttempted = true;
 
     const UWorld* World = GetWorld();
     const bool WorldIsValid = IsValid(World);
@@ -66,11 +94,15 @@ void ASlitherGameMode::InitializeArena()
     check(ScaleIsUnit);
 
     Arena = FoundArena;
+
+    return FoundArena;
 }
 
 void ASlitherGameMode::StartPlay()
 {
-    InitializeArena();
+    const ASlitherArena* ArenaPointer
+        = InitializeArena();
+    check(ArenaPointer);
 
     Super::StartPlay();
 }

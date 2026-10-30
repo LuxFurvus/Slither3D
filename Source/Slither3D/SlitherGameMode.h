@@ -6,6 +6,7 @@
 #include "SlitherGameMode.generated.h"
 
 class ASlitherArena;
+class ASlitherWormPawn;
 
 
 UCLASS()
@@ -14,6 +15,14 @@ class ASlitherGameMode : public AGameMode
     GENERATED_BODY()
 private:
 
+    static constexpr int32 SpawnSlotCount = 8;
+
+    bool ArenaInitializationAttempted = false;
+
+    TArray<FVector2D> FixedSpawnOffsets;
+
+    TArray<TWeakObjectPtr<ASlitherWormPawn>> SpawnSlotPawns;
+
     UPROPERTY(Transient)
     TObjectPtr<ASlitherArena> Arena = nullptr;
 
@@ -21,7 +30,7 @@ private:
 
     ASlitherGameMode();
 
-    void InitializeArena();
+    ASlitherArena* InitializeArena();
 
     void StartPlay() override;
 
@@ -34,4 +43,6 @@ private:
 public:
 
     ASlitherArena* GetArena() const;
+
+    TOptional<TPair<FTransform, int32>> TryGetSpawnTransform();
 };

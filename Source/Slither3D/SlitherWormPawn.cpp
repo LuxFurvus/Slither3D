@@ -22,6 +22,9 @@ ASlitherWormPawn::ASlitherWormPawn()
     bUseControllerRotationYaw = false;
     bUseControllerRotationRoll = false;
 
+    bReplicates = true;
+    AActor::SetReplicateMovement(true);
+
     HeadCollision
         = CreateDefaultSubobject<USphereComponent>(TEXT("HeadCollision"));
     SetRootComponent(HeadCollision);
@@ -67,5 +70,12 @@ ASlitherWormPawn::ASlitherWormPawn()
 
 FVector ASlitherWormPawn::GetVisualHeadLocation() const
 {
-    return {};
+    const UStaticMeshComponent* HeadMeshPointer
+        = HeadMesh.Get();
+    check(HeadMeshPointer);
+
+    const FVector VisualHeadLocation
+        = HeadMeshPointer->GetComponentLocation();
+
+    return VisualHeadLocation;
 }
