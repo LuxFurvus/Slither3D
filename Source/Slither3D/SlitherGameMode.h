@@ -23,6 +23,8 @@ private:
 
     void InitializeArena();
 
+    void StartPlay() override;
+
     void PostLogin(
         APlayerController* NewPlayer) override;
 

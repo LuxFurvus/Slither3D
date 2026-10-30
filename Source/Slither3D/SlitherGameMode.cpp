@@ -44,7 +44,35 @@ void ASlitherGameMode::InitializeArena()
     const bool ArenaIsValid = IsValid(FoundArena);
     check(ArenaIsValid);
 
+    constexpr double TransformTolerance = 0.0001;
+
+    const FVector ArenaLocation = FoundArena->GetActorLocation();
+    const bool LocationXIsFinite = FMath::IsFinite(ArenaLocation.X);
+    const bool LocationYIsFinite = FMath::IsFinite(ArenaLocation.Y);
+    const bool LocationZIsFinite = FMath::IsFinite(ArenaLocation.Z);
+
+    check(LocationXIsFinite);
+    check(LocationYIsFinite);
+    check(LocationZIsFinite);
+
+    const FQuat ArenaRotation = FoundArena->GetActorQuat();
+    const bool RotationIsIdentity
+        = ArenaRotation.Equals(FQuat::Identity, TransformTolerance);
+    check(RotationIsIdentity);
+
+    const FVector ArenaScale = FoundArena->GetActorScale3D();
+    const bool ScaleIsUnit
+        = ArenaScale.Equals(FVector::OneVector, TransformTolerance);
+    check(ScaleIsUnit);
+
     Arena = FoundArena;
+}
+
+void ASlitherGameMode::StartPlay()
+{
+    InitializeArena();
+
+    Super::StartPlay();
 }
 
 ASlitherArena* ASlitherGameMode::GetArena() const
