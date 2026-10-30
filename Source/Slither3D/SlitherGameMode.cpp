@@ -16,6 +16,7 @@
 #include "SlitherWormPawn.h"
 #include "Settings/SlitherGameSettingsTypes.h"
 
+
 ASlitherGameMode::ASlitherGameMode()
 {
     GameStateClass
@@ -24,6 +25,8 @@ ASlitherGameMode::ASlitherGameMode()
         = ASlitherPlayerState::StaticClass();
     PlayerControllerClass
         = ASlitherPlayerController::StaticClass();
+    DefaultPawnClass
+        = ASlitherWormPawn::StaticClass();
 
     FixedSpawnOffsets.Emplace(-500.0, -500.0);
     FixedSpawnOffsets.Emplace(0.0, -500.0);
