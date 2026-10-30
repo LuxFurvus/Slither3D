@@ -61,7 +61,7 @@ constexpr bool FSlitherSettingsFood::HasValidFoodTypes()
     }
 
     const bool TotalProbabilityValid =
-        FMath::IsNearlyEqual(
+        FSlitherSettingsValidation::IsNearlyEqual(
             TotalProbability, 1.0, 0.0001);
 
     return TotalProbabilityValid;

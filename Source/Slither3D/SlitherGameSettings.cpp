@@ -77,7 +77,7 @@ constexpr bool FSlitherGameSettings::HasValidGrowthRelations()
 
     constexpr double LengthAtMaximumMass = InitialLength + AddedLength;
 
-    const bool LimitsMatch = FMath::IsNearlyEqual(
+    const bool LimitsMatch = FSlitherSettingsValidation::IsNearlyEqual(
         LengthAtMaximumMass, MaximumLength, 0.01);
 
     return LimitsMatch;
