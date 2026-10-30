@@ -14,32 +14,35 @@ class USlitherGameSettings : public UDataAsset
     GENERATED_BODY()
 public:
 
-    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly,
+    UPROPERTY(BlueprintReadOnly,
         Category = "SlitherGameSettings")
     FSlitherSettingsArena ArenaSettings;
 
-    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly,
+    UPROPERTY(BlueprintReadOnly,
         Category = "SlitherGameSettings")
     FSlitherSettingsRespawn RespawnSettings;
 
-    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly,
+    UPROPERTY(BlueprintReadOnly,
         Category = "SlitherGameSettings")
     FSlitherSettingsNetwork NetworkSettings;
 
-    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly,
+    UPROPERTY(BlueprintReadOnly,
         Category = "SlitherGameSettings")
     FSlitherSettingsMovement MovementSettings;
 
-    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly,
+    UPROPERTY(BlueprintReadOnly,
         Category = "SlitherGameSettings")
     FSlitherSettingsBody BodySettings;
 
-    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly,
+    UPROPERTY(BlueprintReadOnly,
         Category = "SlitherGameSettings")
     FSlitherSettingsGrowth GrowthSettings;
 
-    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly,
+    UPROPERTY(BlueprintReadOnly,
         Category = "SlitherGameSettings")
     FSlitherSettingsFood FoodSettings;
 
+public:
+
+    void ValidateAndFix() const;
 };
