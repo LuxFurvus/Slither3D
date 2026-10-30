@@ -47,6 +47,11 @@ private:
 
     ACameraActor* CreateLocalCamera();
 
+    void ConfigureLocalInput();
+
+    void UpdateLocalCamera(
+        const float DeltaSeconds);
+
 protected:
 
     void BeginPlay() override;
@@ -57,4 +62,7 @@ protected:
 public:
 
     void ReceivedPlayer() override;
+
+    void UpdateCameraManager(
+        const float DeltaSeconds) override;
 };

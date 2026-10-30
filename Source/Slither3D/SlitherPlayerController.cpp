@@ -5,8 +5,11 @@
 #include "Camera/CameraComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Logging/LogMacros.h"
+#include "Math/UnrealMathUtility.h"
 #include "Misc/AssertionMacros.h"
 
+#include "Slither3D.h"
 #include "SlitherArena.h"
 #include "SlitherWormPawn.h"
 
@@ -30,16 +33,29 @@ void ASlitherPlayerController::InitializeLocalPresentation()
         return;
     }
 
-    if (const ACameraActor* CameraPointer = LocalCamera.Get();
-        CameraPointer)
-    {
-        const bool CameraIsValid = IsValid(CameraPointer);
-        check(CameraIsValid);
+    ConfigureLocalInput();
 
+    if (const ACameraActor* CameraPointer = LocalCamera.Get())
+    {
+        if (const bool CameraIsBeingDestroyed
+                = CameraPointer->IsActorBeingDestroyed();
+            !CameraIsBeingDestroyed)
+        {
+            return;
+        }
+
+        LocalCamera = nullptr;
+    }
+
+    CameraHasTrackedPawn = false;
+
+    ACameraActor* CreatedCamera = CreateLocalCamera();
+
+    if (CreatedCamera == nullptr)
+    {
         return;
     }
 
-    ACameraActor* CreatedCamera = CreateLocalCamera();
     LocalCamera = CreatedCamera;
 
     const FViewTargetTransitionParams TransitionParameters;
@@ -49,10 +65,18 @@ void ASlitherPlayerController::InitializeLocalPresentation()
 ACameraActor* ASlitherPlayerController::CreateLocalCamera()
 {
     const ENetMode NetMode = GetNetMode();
-    check(NetMode != NM_DedicatedServer);
+
+    if (NetMode == NM_DedicatedServer)
+    {
+        return nullptr;
+    }
 
     const bool ControllerIsLocal = IsLocalController();
-    check(ControllerIsLocal);
+
+    if (!ControllerIsLocal)
+    {
+        return nullptr;
+    }
 
     check(LocalCamera == nullptr);
     check(CameraPitch >= -90.0f && CameraPitch < 0.0f);
@@ -61,37 +85,64 @@ ACameraActor* ASlitherPlayerController::CreateLocalCamera()
     check(CameraFollowSpeed > 0.0f);
 
     UWorld* ThisWorld = GetWorld();
-    check(ThisWorld);
+
+    if (ThisWorld == nullptr)
+    {
+        UE_LOG(SlitherLog, Error, TEXT("Cannot create local camera without a world."));
+        return nullptr;
+    }
 
     FVector TargetLocation = FVector::ZeroVector;
 
-    if (APawn* CurrentPawn = GetPawn())
-    {
-        ASlitherWormPawn* WormPawn
-            = Cast<ASlitherWormPawn>(CurrentPawn);
-        check(WormPawn);
+    APawn* CurrentPawn = GetPawn();
 
-        TargetLocation = WormPawn->GetActorLocation();
-        CameraHasTrackedPawn = true;
+    if (ASlitherWormPawn* WormPawn = Cast<ASlitherWormPawn>(CurrentPawn))
+    {
+        if (const bool PawnIsBeingDestroyed
+                = WormPawn->IsActorBeingDestroyed();
+            !PawnIsBeingDestroyed)
+        {
+            TargetLocation = WormPawn->GetVisualHeadLocation();
+            CameraHasTrackedPawn = true;
+        }
     }
-    else
+
+    if (!CameraHasTrackedPawn)
     {
         ASlitherArena* FoundArena = nullptr;
+        int32 ArenaCount = 0;
 
         for (TActorIterator<ASlitherArena> ArenaIterator(ThisWorld);
             ArenaIterator; ++ArenaIterator)
         {
-            check(FoundArena == nullptr);
+            ASlitherArena* CandidateArena = *ArenaIterator;
 
-            FoundArena = *ArenaIterator;
-            const bool ArenaIsValid = IsValid(FoundArena);
-            check(ArenaIsValid);
+            if (CandidateArena == nullptr)
+            {
+                continue;
+            }
+
+            if (const bool ArenaIsBeingDestroyed
+                = CandidateArena->IsActorBeingDestroyed())
+            {
+                continue;
+            }
+
+            FoundArena = CandidateArena;
+            ++ArenaCount;
         }
 
-        check(FoundArena);
-
-        TargetLocation = FoundArena->GetActorLocation();
-        TargetLocation.Z = FoundArena->GetGameplayPlaneZ();
+        if (ArenaCount == 1)
+        {
+            TargetLocation = FoundArena->GetActorLocation();
+            TargetLocation.Z = FoundArena->GetGameplayPlaneZ();
+        }
+        else
+        {
+            UE_LOG(SlitherLog, Warning,
+                TEXT("Expected one arena for local camera, found %d; using world origin."),
+                ArenaCount);
+        }
     }
 
     const FRotator CameraRotation(CameraPitch, CameraYaw, 0.0f);
@@ -109,19 +160,120 @@ ACameraActor* ASlitherPlayerController::CreateLocalCamera()
     UClass* CameraClass = ACameraActor::StaticClass();
     ACameraActor* CreatedCamera = ThisWorld->SpawnActor<ACameraActor>(
         CameraClass, CameraTransform, SpawnParameters);
-    check(CreatedCamera);
+    if (CreatedCamera == nullptr)
+    {
+        UE_LOG(SlitherLog, Error, TEXT("Failed to spawn local camera."));
+        return nullptr;
+    }
 
     CreatedCamera->SetReplicates(false);
     CreatedCamera->SetReplicateMovement(false);
 
     UCameraComponent* CameraComponent
         = CreatedCamera->GetCameraComponent();
-    check(CameraComponent);
+    if (CameraComponent == nullptr)
+    {
+        UE_LOG(SlitherLog, Error, TEXT("Local camera has no camera component."));
+        CreatedCamera->Destroy();
+        return nullptr;
+    }
 
     CameraComponent->SetProjectionMode(ECameraProjectionMode::Perspective);
     CameraComponent->SetFieldOfView(CameraFieldOfView);
 
     return CreatedCamera;
+}
+
+void ASlitherPlayerController::ConfigureLocalInput()
+{
+    SetShowMouseCursor(true);
+
+    FInputModeGameAndUI InputMode;
+    InputMode.SetHideCursorDuringCapture(false);
+    InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+
+    SetInputMode(InputMode);
+}
+
+void ASlitherPlayerController::UpdateLocalCamera(
+    const float DeltaSeconds)
+{
+    if (const ENetMode NetMode = GetNetMode();
+        NetMode == NM_DedicatedServer)
+    {
+        return;
+    }
+
+    const bool ControllerIsLocal = IsLocalController();
+
+    if (!ControllerIsLocal)
+    {
+        return;
+    }
+
+    ACameraActor* CameraPointer = LocalCamera.Get();
+
+    if (CameraPointer == nullptr)
+    {
+        return;
+    }
+
+    const bool CameraIsBeingDestroyed = CameraPointer->IsActorBeingDestroyed();
+
+    if (CameraIsBeingDestroyed)
+    {
+        return;
+    }
+
+    AActor* CurrentViewTarget = GetViewTarget();
+
+    if (CurrentViewTarget != CameraPointer)
+    {
+        const FViewTargetTransitionParams TransitionParameters;
+        SetViewTarget(CameraPointer, TransitionParameters);
+    }
+
+    APawn* CurrentPawn = GetPawn();
+    ASlitherWormPawn* WormPawn = Cast<ASlitherWormPawn>(CurrentPawn);
+
+    if (WormPawn == nullptr)
+    {
+        return;
+    }
+
+    const bool PawnIsBeingDestroyed = WormPawn->IsActorBeingDestroyed();
+
+    if (PawnIsBeingDestroyed)
+    {
+        return;
+    }
+
+    const FVector VisualHeadLocation = WormPawn->GetVisualHeadLocation();
+    const FRotator CameraRotation(CameraPitch, CameraYaw, 0.0f);
+    const FVector ForwardDirection = CameraRotation.Vector();
+    const FVector CameraOffset = ForwardDirection * CameraDistance;
+    const FVector DesiredCameraLocation = VisualHeadLocation - CameraOffset;
+
+    FVector CameraLocation = DesiredCameraLocation;
+
+    if (CameraHasTrackedPawn)
+    {
+        const FVector CurrentCameraLocation = CameraPointer->GetActorLocation();
+        CameraLocation = FMath::VInterpTo(
+            CurrentCameraLocation,
+            DesiredCameraLocation,
+            DeltaSeconds,
+            CameraFollowSpeed);
+    }
+
+    CameraPointer->SetActorLocation(
+        CameraLocation,
+        false,
+        nullptr,
+        ETeleportType::None);
+    CameraPointer->SetActorRotation(CameraRotation, ETeleportType::None);
+
+    CameraHasTrackedPawn = true;
 }
 
 void ASlitherPlayerController::BeginPlay()
@@ -134,12 +286,18 @@ void ASlitherPlayerController::BeginPlay()
 void ASlitherPlayerController::EndPlay(
     const EEndPlayReason::Type EndPlayReason)
 {
-    if (ACameraActor* CameraPointer = LocalCamera.Get())
-    {
-        const bool CameraWasDestroyed = CameraPointer->Destroy();
-        check(CameraWasDestroyed);
+    ACameraActor* CameraPointer = LocalCamera.Get();
+    LocalCamera = nullptr;
+    CameraHasTrackedPawn = false;
 
-        LocalCamera = nullptr;
+    if (CameraPointer)
+    {
+        if (const bool CameraIsBeingDestroyed
+                = CameraPointer->IsActorBeingDestroyed();
+            !CameraIsBeingDestroyed)
+        {
+            CameraPointer->Destroy();
+        }
     }
 
     Super::EndPlay(EndPlayReason);
@@ -150,4 +308,11 @@ void ASlitherPlayerController::ReceivedPlayer()
     Super::ReceivedPlayer();
 
     InitializeLocalPresentation();
+}
+
+void ASlitherPlayerController::UpdateCameraManager(float DeltaSeconds)
+{
+    UpdateLocalCamera(DeltaSeconds);
+
+    Super::UpdateCameraManager(DeltaSeconds);
 }

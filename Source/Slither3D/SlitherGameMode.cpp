@@ -145,10 +145,10 @@ TOptional<TPair<FTransform, int32>> ASlitherGameMode::TryGetSpawnTransform()
     for (int32 SpawnSlotIndex = 0;
         SpawnSlotIndex < SpawnSlotCount; ++SpawnSlotIndex)
     {
-        const bool SpawnSlotIsOccupied
-            = SpawnSlotPawns[SpawnSlotIndex].IsValid();
+        const ASlitherWormPawn* SlotPawn
+            = SpawnSlotPawns[SpawnSlotIndex].Get();
 
-        if (SpawnSlotIsOccupied)
+        if (SlotPawn)
         {
             continue;
         }
@@ -204,26 +204,27 @@ void ASlitherGameMode::RestartPlayer(AController* NewPlayer)
     const bool HasServerAuthority = HasAuthority();
     check(HasServerAuthority);
 
-    const bool PlayerIsValid = IsValid(NewPlayer);
-    check(PlayerIsValid);
+    check(NewPlayer);
 
     const bool ControllerIsPlayer = NewPlayer->IsPlayerController();
     check(ControllerIsPlayer);
 
-    APawn* ExistingPawn = NewPlayer->GetPawn();
-
-    if (ExistingPawn != nullptr)
+    if (const APawn* ExistingPawn
+        = NewPlayer->GetPawn())
     {
-        const bool ExistingPawnIsValid = IsValid(ExistingPawn);
-        check(ExistingPawnIsValid);
-
         return;
     }
 
     const TOptional<TPair<FTransform, int32>> OptionalSpawnResult
         = TryGetSpawnTransform();
     const bool SpawnPositionIsAvailable = OptionalSpawnResult.IsSet();
-    check(SpawnPositionIsAvailable);
+
+    if (!SpawnPositionIsAvailable)
+    {
+        UE_LOG(SlitherLog, Warning,
+            TEXT("No free worm spawn position; player remains without a Pawn."));
+        return;
+    }
 
     const TPair<FTransform, int32>& SpawnResult
         = OptionalSpawnResult.GetValue();
@@ -231,8 +232,7 @@ void ASlitherGameMode::RestartPlayer(AController* NewPlayer)
     const int32 SpawnSlotIndex = SpawnResult.Value;
 
     APawn* SpawnedPawn = SpawnDefaultPawnAtTransform(NewPlayer, SpawnTransform);
-    const bool SpawnedPawnIsValid = IsValid(SpawnedPawn);
-    check(SpawnedPawnIsValid);
+    check(SpawnedPawn);
 
     ASlitherWormPawn* WormPawn = Cast<ASlitherWormPawn>(SpawnedPawn);
     check(WormPawn);
@@ -258,8 +258,7 @@ APawn* ASlitherGameMode::SpawnDefaultPawnAtTransform_Implementation(
     const bool HasServerAuthority = HasAuthority();
     check(HasServerAuthority);
 
-    const bool PlayerIsValid = IsValid(NewPlayer);
-    check(PlayerIsValid);
+    check(NewPlayer);
 
     UWorld* ThisWorld = GetWorld();
     check(ThisWorld);
@@ -278,8 +277,7 @@ APawn* ASlitherGameMode::SpawnDefaultPawnAtTransform_Implementation(
 
     ASlitherWormPawn* SpawnedPawn = ThisWorld->SpawnActor<ASlitherWormPawn>(
         PawnClass, SpawnTransform, SpawnParameters);
-    const bool SpawnedPawnIsValid = IsValid(SpawnedPawn);
-    check(SpawnedPawnIsValid);
+    check(SpawnedPawn);
 
     return SpawnedPawn;
 }

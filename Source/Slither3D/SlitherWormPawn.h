@@ -32,5 +32,7 @@ private:
 
     ASlitherWormPawn();
 
+public:
+
     FVector GetVisualHeadLocation() const;
 };
