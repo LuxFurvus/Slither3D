@@ -34,6 +34,10 @@ private:
     UPROPERTY(VisibleAnywhere, Category = "Arena")
     TObjectPtr<UStaticMeshComponent> PositiveYWall;
 
+private:
+
+    void UpdateGeometry();
+
 public:
 
     ASlitherArena();

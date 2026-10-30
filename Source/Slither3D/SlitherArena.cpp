@@ -5,6 +5,11 @@
 #include "Components/StaticMeshComponent.h"
 
 
+void ASlitherArena::UpdateGeometry()
+{
+    
+}
+
 ASlitherArena::ASlitherArena()
 {
     PrimaryActorTick.bCanEverTick = false;
