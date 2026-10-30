@@ -12,6 +12,12 @@ public:
 
     static constexpr double ArenaWidth = 12000.0;
     static constexpr double ArenaHeight = 12000.0;
+
+    static constexpr double FloorThickness = 100.0;
+
+    static constexpr double WallThickness = 100.0;
+
+    static constexpr double WallHeight = 200.0;
 };
 
 struct FSlitherSettingsRespawn
