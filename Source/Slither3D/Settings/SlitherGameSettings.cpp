@@ -3,6 +3,8 @@
 #include "SlitherGameSettingsTypes.h"
 #include "SlitherSettingsValidation.h"
 
+#include <cfloat>
+
 
 constexpr bool FSlitherGameSettings::HasValidMovementRelations()
 {
@@ -46,7 +48,8 @@ constexpr bool FSlitherGameSettings::HasValidGeometryRelations()
             FoodDiameter < FSlitherSettingsArena::ArenaWidth
             && FoodDiameter < FSlitherSettingsArena::ArenaHeight;
 
-        if (!FoodFits)
+        if (const bool FoodClearsFloor = FoodRadius <= HeadRadius;
+            !FoodFits || !FoodClearsFloor)
         {
             return false;
         }
@@ -89,11 +92,27 @@ constexpr bool FSlitherGameSettings::HasValidGrowthRelations()
 
 static_assert(
     FSlitherSettingsArena::ArenaWidth >= 1000.0,
-    "Arena.ArenaWidth must be at least 1000.");
+    "Arena.ArenaWidth must be finite and at least 1000.");
 
 static_assert(
     FSlitherSettingsArena::ArenaHeight >= 1000.0,
-    "Arena.ArenaHeight must be at least 1000.");
+    "Arena.ArenaHeight must be finite and at least 1000.");
+
+static_assert(
+    FSlitherSettingsArena::FloorThickness > 0.0,
+    "Arena.FloorThickness must be finite and positive.");
+
+static_assert(
+    FSlitherSettingsArena::WallThickness > 0.0,
+    "Arena.WallThickness must be finite and positive.");
+
+static_assert(
+    FSlitherSettingsArena::WallHeight > 0.0,
+    "Arena.WallHeight must be finite and positive.");
+
+static_assert(
+    FSlitherSettingsArena::WallHeight >= 2.0 * FSlitherSettingsBody::HeadRadius,
+    "Arena.WallHeight must cover the head above the floor.");
 
 static_assert(
     FSlitherSettingsRespawn::RespawnDelay >= 0.001f,
@@ -136,6 +155,10 @@ static_assert(
     "Body.BodySegmentRadius must be at least 1.");
 
 static_assert(
+    FSlitherSettingsBody::BodySegmentRadius <= FSlitherSettingsBody::HeadRadius,
+    "Body.BodySegmentRadius must not exceed HeadRadius to clear the floor.");
+
+static_assert(
     FSlitherSettingsBody::SegmentSpacing >= 1.0f,
     "Body.SegmentSpacing must be at least 1.");
 
@@ -171,7 +194,7 @@ static_assert(
 
 static_assert(
     FSlitherGameSettings::HasValidGeometryRelations(),
-    "Body.PathSampleDistance must not exceed SegmentSpacing; head, body, and food diameters must fit inside the arena.");
+    "Body.PathSampleDistance must not exceed SegmentSpacing.");
 
 static_assert(
     FSlitherGameSettings::HasValidGrowthRelations(),

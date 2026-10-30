@@ -4,6 +4,7 @@
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Misc/AssertionMacros.h"
 #include "UObject/ConstructorHelpers.h"
 
 #include "Settings/SlitherGameSettingsTypes.h"
@@ -58,17 +59,29 @@ void ASlitherArena::UpdateGeometry() const
 
 double ASlitherArena::GetGameplayPlaneZ() const
 {
-    return 0;
+    const FVector ArenaLocation = GetActorLocation();
+
+    const double GameplayPlaneZ
+        = ArenaLocation.Z + FSlitherSettingsBody::HeadRadius;
+
+    return GameplayPlaneZ;
 }
 
 FPlane ASlitherArena::GetGameplayPlane() const
 {
-    return 0;
+    FVector PlaneOrigin = GetActorLocation();
+    const double GameplayPlaneZ = GetGameplayPlaneZ();
+
+    PlaneOrigin.Z = GameplayPlaneZ;
+
+    const FPlane GameplayPlane(PlaneOrigin, FVector::UpVector);
+
+    return GameplayPlane;
 }
 
 FBox2D ASlitherArena::GetPlayableBounds() const
 {
-    return 0;
+    return {};
 }
 
 ASlitherArena::ASlitherArena()
@@ -108,18 +121,16 @@ ASlitherArena::ASlitherArena()
     const ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMeshFinder(
         TEXT("/Engine/BasicShapes/Cube.Cube"));
 
-    if (const bool CubeMeshFound
-            = CubeMeshFinder.Succeeded())
-    {
-        UStaticMesh* CubeMesh
-            = CubeMeshFinder.Object;
+    const bool CubeMeshFound = CubeMeshFinder.Succeeded();
+    check(CubeMeshFound);
 
-        Floor->SetStaticMesh(CubeMesh);
-        NegativeXWall->SetStaticMesh(CubeMesh);
-        PositiveXWall->SetStaticMesh(CubeMesh);
-        NegativeYWall->SetStaticMesh(CubeMesh);
-        PositiveYWall->SetStaticMesh(CubeMesh);
-    }
+    UStaticMesh* CubeMesh = CubeMeshFinder.Object;
+
+    Floor->SetStaticMesh(CubeMesh);
+    NegativeXWall->SetStaticMesh(CubeMesh);
+    PositiveXWall->SetStaticMesh(CubeMesh);
+    NegativeYWall->SetStaticMesh(CubeMesh);
+    PositiveYWall->SetStaticMesh(CubeMesh);
 
     UpdateGeometry();
 }
@@ -132,11 +143,10 @@ bool ASlitherArena::CanPlaceCircle(
     const bool CenterYIsFinite = FMath::IsFinite(Center.Y);
     const bool RadiusIsFinite = FMath::IsFinite(Radius);
 
-    if (!CenterXIsFinite || !CenterYIsFinite
-        || !RadiusIsFinite || Radius <= 0.0)
-    {
-        return false;
-    }
+    check(CenterXIsFinite);
+    check(CenterYIsFinite);
+    check(RadiusIsFinite);
+    check(Radius > 0.0);
 
     const FBox2D Bounds = GetPlayableBounds();
 
@@ -145,8 +155,11 @@ bool ASlitherArena::CanPlaceCircle(
     const double MinimumY = Bounds.Min.Y + Radius;
     const double MaximumY = Bounds.Max.Y - Radius;
 
-    return Center.X >= MinimumX
+    const bool Result
+        = Center.X >= MinimumX
         && Center.X <= MaximumX
         && Center.Y >= MinimumY
         && Center.Y <= MaximumY;
+
+    return Result;
 }
