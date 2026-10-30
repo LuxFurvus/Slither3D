@@ -7,6 +7,7 @@
 #include "SlitherArena.generated.h"
 
 class USceneComponent;
+class UStaticMesh;
 class UStaticMeshComponent;
 
 
@@ -38,7 +39,9 @@ private:
 
 private:
 
-    ASlitherArena();
+    void ConfigureGeometryComponent(
+        UStaticMeshComponent* GeometryComponent,
+        UStaticMesh* CubeMesh) const;
 
     void UpdateGeometry() const;
 
@@ -51,4 +54,12 @@ private:
     bool CanPlaceCircle(
         const FVector2D& Center,
         const double Radius) const;
+
+protected:
+
+    void OnConstruction(const FTransform& Transform) override;
+
+public:
+
+    ASlitherArena();
 };

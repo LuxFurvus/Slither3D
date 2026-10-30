@@ -10,6 +10,20 @@
 #include "Settings/SlitherGameSettingsTypes.h"
 
 
+void ASlitherArena::ConfigureGeometryComponent(
+    UStaticMeshComponent* GeometryComponent,
+    UStaticMesh* CubeMesh) const
+{
+    const FName CollisionProfileName(TEXT("BlockAll"));
+
+    GeometryComponent->SetStaticMesh(CubeMesh);
+    GeometryComponent->SetCollisionProfileName(CollisionProfileName, false);
+    GeometryComponent->SetCollisionObjectType(ECC_WorldStatic);
+    GeometryComponent->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+    GeometryComponent->SetSimulatePhysics(false);
+    GeometryComponent->SetGenerateOverlapEvents(false);
+}
+
 void ASlitherArena::UpdateGeometry() const
 {
     constexpr double Width = FSlitherSettingsArena::ArenaWidth;
@@ -84,6 +98,13 @@ FBox2D ASlitherArena::GetPlayableBounds() const
     return {};
 }
 
+void ASlitherArena::OnConstruction(const FTransform& Transform)
+{
+    Super::OnConstruction(Transform);
+
+    UpdateGeometry();
+}
+
 ASlitherArena::ASlitherArena()
 {
     PrimaryActorTick.bCanEverTick = false;
@@ -126,11 +147,11 @@ ASlitherArena::ASlitherArena()
 
     UStaticMesh* CubeMesh = CubeMeshFinder.Object;
 
-    Floor->SetStaticMesh(CubeMesh);
-    NegativeXWall->SetStaticMesh(CubeMesh);
-    PositiveXWall->SetStaticMesh(CubeMesh);
-    NegativeYWall->SetStaticMesh(CubeMesh);
-    PositiveYWall->SetStaticMesh(CubeMesh);
+    ConfigureGeometryComponent(Floor, CubeMesh);
+    ConfigureGeometryComponent(NegativeXWall, CubeMesh);
+    ConfigureGeometryComponent(PositiveXWall, CubeMesh);
+    ConfigureGeometryComponent(NegativeYWall, CubeMesh);
+    ConfigureGeometryComponent(PositiveYWall, CubeMesh);
 
     UpdateGeometry();
 }
