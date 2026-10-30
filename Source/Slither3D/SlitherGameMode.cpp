@@ -75,15 +75,6 @@ ASlitherArena* ASlitherGameMode::InitializeArena()
 
     constexpr double TransformTolerance = 0.0001;
 
-    const FVector ArenaLocation = FoundArena->GetActorLocation();
-    const bool LocationXIsFinite = FMath::IsFinite(ArenaLocation.X);
-    const bool LocationYIsFinite = FMath::IsFinite(ArenaLocation.Y);
-    const bool LocationZIsFinite = FMath::IsFinite(ArenaLocation.Z);
-
-    check(LocationXIsFinite);
-    check(LocationYIsFinite);
-    check(LocationZIsFinite);
-
     const FQuat ArenaRotation = FoundArena->GetActorQuat();
     const bool RotationIsIdentity
         = ArenaRotation.Equals(FQuat::Identity, TransformTolerance);
@@ -206,6 +197,91 @@ TOptional<TPair<FTransform, int32>> ASlitherGameMode::TryGetSpawnTransform()
     }
 
     return {};
+}
+
+void ASlitherGameMode::RestartPlayer(AController* NewPlayer)
+{
+    const bool HasServerAuthority = HasAuthority();
+    check(HasServerAuthority);
+
+    const bool PlayerIsValid = IsValid(NewPlayer);
+    check(PlayerIsValid);
+
+    const bool ControllerIsPlayer = NewPlayer->IsPlayerController();
+    check(ControllerIsPlayer);
+
+    APawn* ExistingPawn = NewPlayer->GetPawn();
+
+    if (ExistingPawn != nullptr)
+    {
+        const bool ExistingPawnIsValid = IsValid(ExistingPawn);
+        check(ExistingPawnIsValid);
+
+        return;
+    }
+
+    const TOptional<TPair<FTransform, int32>> OptionalSpawnResult
+        = TryGetSpawnTransform();
+    const bool SpawnPositionIsAvailable = OptionalSpawnResult.IsSet();
+    check(SpawnPositionIsAvailable);
+
+    const TPair<FTransform, int32>& SpawnResult
+        = OptionalSpawnResult.GetValue();
+    const FTransform SpawnTransform = SpawnResult.Key;
+    const int32 SpawnSlotIndex = SpawnResult.Value;
+
+    APawn* SpawnedPawn = SpawnDefaultPawnAtTransform(NewPlayer, SpawnTransform);
+    const bool SpawnedPawnIsValid = IsValid(SpawnedPawn);
+    check(SpawnedPawnIsValid);
+
+    ASlitherWormPawn* WormPawn = Cast<ASlitherWormPawn>(SpawnedPawn);
+    check(WormPawn);
+
+    SpawnSlotPawns[SpawnSlotIndex] = WormPawn;
+
+    const FRotator SpawnRotation = SpawnTransform.Rotator();
+
+    NewPlayer->SetPawn(SpawnedPawn);
+    FinishRestartPlayer(NewPlayer, SpawnRotation);
+
+    APawn* PossessedPawn = NewPlayer->GetPawn();
+    check(PossessedPawn == SpawnedPawn);
+
+    AController* PawnController = SpawnedPawn->GetController();
+    check(PawnController == NewPlayer);
+}
+
+APawn* ASlitherGameMode::SpawnDefaultPawnAtTransform_Implementation(
+    AController* NewPlayer,
+    const FTransform& SpawnTransform)
+{
+    const bool HasServerAuthority = HasAuthority();
+    check(HasServerAuthority);
+
+    const bool PlayerIsValid = IsValid(NewPlayer);
+    check(PlayerIsValid);
+
+    UWorld* ThisWorld = GetWorld();
+    check(ThisWorld);
+
+    UClass* PawnClass = GetDefaultPawnClassForController(NewPlayer);
+    check(PawnClass);
+
+    UClass* WormPawnClass = ASlitherWormPawn::StaticClass();
+    const bool PawnClassIsWorm = PawnClass->IsChildOf(WormPawnClass);
+    check(PawnClassIsWorm);
+
+    FActorSpawnParameters SpawnParameters;
+    SpawnParameters.Owner = NewPlayer;
+    SpawnParameters.SpawnCollisionHandlingOverride
+        = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+    ASlitherWormPawn* SpawnedPawn = ThisWorld->SpawnActor<ASlitherWormPawn>(
+        PawnClass, SpawnTransform, SpawnParameters);
+    const bool SpawnedPawnIsValid = IsValid(SpawnedPawn);
+    check(SpawnedPawnIsValid);
+
+    return SpawnedPawn;
 }
 
 void ASlitherGameMode::PostLogin(

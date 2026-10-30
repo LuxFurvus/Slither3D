@@ -177,13 +177,6 @@ bool ASlitherArena::CanPlaceCircle(
     const FVector2D& Center,
     const double Radius) const
 {
-    const bool CenterXIsFinite = FMath::IsFinite(Center.X);
-    const bool CenterYIsFinite = FMath::IsFinite(Center.Y);
-    const bool RadiusIsFinite = FMath::IsFinite(Radius);
-
-    check(CenterXIsFinite);
-    check(CenterYIsFinite);
-    check(RadiusIsFinite);
     check(Radius > 0.0);
 
     const FBox2D Bounds = GetPlayableBounds();

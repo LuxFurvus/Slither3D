@@ -45,4 +45,10 @@ public:
     ASlitherArena* GetArena() const;
 
     TOptional<TPair<FTransform, int32>> TryGetSpawnTransform();
+
+    void RestartPlayer(AController* NewPlayer) override;
+
+    APawn* SpawnDefaultPawnAtTransform_Implementation(
+        AController* NewPlayer,
+        const FTransform& SpawnTransform) override;
 };
