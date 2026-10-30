@@ -9,6 +9,6 @@
 UCLASS()
 class ASlitherPlayerState : public APlayerState
 {
-	GENERATED_BODY()
+    GENERATED_BODY()
 public:
 };
