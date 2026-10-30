@@ -55,22 +55,20 @@ ASlitherArena* ASlitherGameMode::InitializeArena()
     check(Arena == nullptr);
     ArenaInitializationAttempted = true;
 
-    const UWorld* World = GetWorld();
-    const bool WorldIsValid = IsValid(World);
-    check(WorldIsValid);
+    const UWorld* ThisWorld = GetWorld();
+    check(ThisWorld);
 
     UClass* ArenaClass = ASlitherArena::StaticClass();
     TArray<AActor*> FoundActors;
 
-    UGameplayStatics::GetAllActorsOfClass(World, ArenaClass, FoundActors);
+    UGameplayStatics::GetAllActorsOfClass(ThisWorld, ArenaClass, FoundActors);
 
     const int32 ArenaCount = FoundActors.Num();
     check(ArenaCount == 1);
 
     AActor* FoundActor = FoundActors[0];
     ASlitherArena* FoundArena = Cast<ASlitherArena>(FoundActor);
-    const bool ArenaIsValid = IsValid(FoundArena);
-    check(ArenaIsValid);
+    check(FoundArena);
 
     constexpr double TransformTolerance = 0.0001;
 
@@ -109,9 +107,9 @@ void ASlitherGameMode::StartPlay()
 
 ASlitherArena* ASlitherGameMode::GetArena() const
 {
-    ASlitherArena* ArenaPointer = Arena.Get();
-    const bool ArenaIsValid = IsValid(ArenaPointer);
-    check(ArenaIsValid);
+    ASlitherArena* ArenaPointer
+        = Arena.Get();
+    check(ArenaPointer);
 
     return ArenaPointer;
 }
