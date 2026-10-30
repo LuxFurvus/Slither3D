@@ -3,37 +3,15 @@
 
 #include "CoreMinimal.h"
 
-#include "SlitherFoodType.generated.h"
 
-
-USTRUCT(BlueprintType)
 struct FSlitherFoodType
 {
-    GENERATED_BODY()
-
 public:
-    UPROPERTY(EditAnywhere, BlueprintReadOnly,
-        Category = "Food", meta = (ClampMin = "1"))
-    int32 Nutrition = 5;
+    const int32 Nutrition;
 
-    UPROPERTY(EditAnywhere, BlueprintReadOnly,
-        Category = "Food", meta = (ClampMin = "0.0", ClampMax = "1.0"))
-    float SpawnProbability = 1.0f;
+    const float SpawnProbability;
 
-    UPROPERTY(EditAnywhere, BlueprintReadOnly,
-        Category = "Food", meta = (ClampMin = "1.0", Units = "cm"))
-    float Radius = 10.0f;
+    const float Radius;
 
-    UPROPERTY(EditAnywhere, BlueprintReadOnly,
-        Category = "Food")
-    FLinearColor Color;
-
-public:
-
-    FSlitherFoodType()
-    {
-        constexpr FColor DefaultColor(102, 204, 102, 255);
-
-        Color = FLinearColor::FromSRGBColor(DefaultColor);
-    }
+    const FLinearColor Color;
 };
