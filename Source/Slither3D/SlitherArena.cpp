@@ -3,11 +3,57 @@
 
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "UObject/ConstructorHelpers.h"
+
+#include "Settings/SlitherGameSettingsTypes.h"
 
 
-void ASlitherArena::UpdateGeometry()
+void ASlitherArena::UpdateGeometry() const
 {
-    
+    constexpr double Width = FSlitherSettingsArena::ArenaWidth;
+    constexpr double Height = FSlitherSettingsArena::ArenaHeight;
+    constexpr double FloorThickness = FSlitherSettingsArena::FloorThickness;
+    constexpr double WallThickness = FSlitherSettingsArena::WallThickness;
+    constexpr double WallHeight = FSlitherSettingsArena::WallHeight;
+
+    constexpr double HalfWidth = Width * 0.5;
+    constexpr double HalfHeight = Height * 0.5;
+    constexpr double HalfFloorThickness = FloorThickness * 0.5;
+    constexpr double HalfWallThickness = WallThickness * 0.5;
+    constexpr double HalfWallHeight = WallHeight * 0.5;
+
+    constexpr double OuterWidth = Width + WallThickness * 2.0;
+    constexpr double OuterHeight = Height + WallThickness * 2.0;
+    constexpr double XWallOffset = HalfWidth + HalfWallThickness;
+    constexpr double YWallOffset = HalfHeight + HalfWallThickness;
+
+    const FVector FloorDimensions(OuterWidth, OuterHeight, FloorThickness);
+    const FVector FloorScale = FloorDimensions / UnitCubeSize;
+    const FVector FloorLocation(0.0, 0.0, -HalfFloorThickness);
+
+    Floor->SetRelativeScale3D(FloorScale);
+    Floor->SetRelativeLocation(FloorLocation);
+
+    const FVector XWallDimensions(WallThickness, OuterHeight, WallHeight);
+    const FVector XWallScale = XWallDimensions / UnitCubeSize;
+    const FVector NegativeXWallLocation(-XWallOffset, 0.0, HalfWallHeight);
+    const FVector PositiveXWallLocation(XWallOffset, 0.0, HalfWallHeight);
+
+    NegativeXWall->SetRelativeScale3D(XWallScale);
+    NegativeXWall->SetRelativeLocation(NegativeXWallLocation);
+    PositiveXWall->SetRelativeScale3D(XWallScale);
+    PositiveXWall->SetRelativeLocation(PositiveXWallLocation);
+
+    const FVector YWallDimensions(Width, WallThickness, WallHeight);
+    const FVector YWallScale = YWallDimensions / UnitCubeSize;
+    const FVector NegativeYWallLocation(0.0, -YWallOffset, HalfWallHeight);
+    const FVector PositiveYWallLocation(0.0, YWallOffset, HalfWallHeight);
+
+    NegativeYWall->SetRelativeScale3D(YWallScale);
+    NegativeYWall->SetRelativeLocation(NegativeYWallLocation);
+    PositiveYWall->SetRelativeScale3D(YWallScale);
+    PositiveYWall->SetRelativeLocation(PositiveYWallLocation);
 }
 
 ASlitherArena::ASlitherArena()
@@ -43,4 +89,22 @@ ASlitherArena::ASlitherArena()
         = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PositiveYWall"));
     PositiveYWall->SetupAttachment(ArenaRoot);
     PositiveYWall->SetMobility(EComponentMobility::Static);
+
+    const ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMeshFinder(
+        TEXT("/Engine/BasicShapes/Cube.Cube"));
+
+    if (const bool CubeMeshFound
+            = CubeMeshFinder.Succeeded())
+    {
+        UStaticMesh* CubeMesh
+            = CubeMeshFinder.Object;
+
+        Floor->SetStaticMesh(CubeMesh);
+        NegativeXWall->SetStaticMesh(CubeMesh);
+        PositiveXWall->SetStaticMesh(CubeMesh);
+        NegativeYWall->SetStaticMesh(CubeMesh);
+        PositiveYWall->SetStaticMesh(CubeMesh);
+    }
+
+    UpdateGeometry();
 }

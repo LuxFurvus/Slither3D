@@ -11,10 +11,12 @@ class UStaticMeshComponent;
 
 
 UCLASS()
-class SLITHER3D_API ASlitherArena : public AActor
+class ASlitherArena : public AActor
 {
     GENERATED_BODY()
 private:
+
+    static constexpr double UnitCubeSize = 100.0;
 
     UPROPERTY(VisibleAnywhere, Category = "Arena")
     TObjectPtr<USceneComponent> ArenaRoot;
@@ -36,7 +38,7 @@ private:
 
 private:
 
-    void UpdateGeometry();
+    void UpdateGeometry() const;
 
 public:
 
