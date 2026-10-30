@@ -7,20 +7,19 @@
 constexpr bool FSlitherSettingsFood::IsFoodTypeValid(
     const FSlitherFoodType& FoodType)
 {
-    const auto& [Nutrition, SpawnProbability, Radius, Color]
-        = FoodType;
+    const bool NutritionValid = FoodType.Nutrition >= 1;
+    const bool RadiusValid = FoodType.Radius >= 1.0f;
+    const bool AlphaValid = FoodType.FoodColor.A >= 1;
 
-    const bool ProbabilityValid = FSlitherSettingsValidation::IsInRange(
-        SpawnProbability, 0.0f, 1.0f);
+    const bool ProbabilityValid =
+        FSlitherSettingsValidation::IsInRange(
+            FoodType.SpawnProbability, 0.0f, 1.0f);
 
-    const bool NutritionValid = Nutrition > 1;
-
-    const bool RadiusValid = Radius >= 1.0f;
-
-    const bool AlphaValid = Color.A >= 1.0f;
-
-    const bool Result = !NutritionValid || !RadiusValid
-        || !AlphaValid || !ProbabilityValid;
+    const bool Result =
+        NutritionValid
+        && RadiusValid
+        && ProbabilityValid
+        && AlphaValid;
 
     return Result;
 }
