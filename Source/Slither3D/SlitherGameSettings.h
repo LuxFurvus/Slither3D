@@ -1,48 +1,15 @@
 ﻿
 #pragma once
 
-#include "Engine/DataAsset.h"
-
-#include "SlitherGameSettingsTypes.h"
-
-#include "SlitherGameSettings.generated.h"
-
-
-UCLASS(BlueprintType)
-class USlitherGameSettings : public UDataAsset
+struct FSlitherGameSettings
 {
-    GENERATED_BODY()
 public:
 
-    UPROPERTY(BlueprintReadOnly,
-        Category = "SlitherGameSettings")
-    FSlitherSettingsArena ArenaSettings;
+    static constexpr bool HasValidMovementRelations();
 
-    UPROPERTY(BlueprintReadOnly,
-        Category = "SlitherGameSettings")
-    FSlitherSettingsRespawn RespawnSettings;
+    static constexpr bool HasValidGeometryRelations();
 
-    UPROPERTY(BlueprintReadOnly,
-        Category = "SlitherGameSettings")
-    FSlitherSettingsNetwork NetworkSettings;
+    static constexpr bool HasValidGrowthRelations();
 
-    UPROPERTY(BlueprintReadOnly,
-        Category = "SlitherGameSettings")
-    FSlitherSettingsMovement MovementSettings;
-
-    UPROPERTY(BlueprintReadOnly,
-        Category = "SlitherGameSettings")
-    FSlitherSettingsBody BodySettings;
-
-    UPROPERTY(BlueprintReadOnly,
-        Category = "SlitherGameSettings")
-    FSlitherSettingsGrowth GrowthSettings;
-
-    UPROPERTY(BlueprintReadOnly,
-        Category = "SlitherGameSettings")
-    FSlitherSettingsFood FoodSettings;
-
-public:
-
-    void ValidateAndFix() const;
+    static constexpr bool HasValidFoodRelations();
 };
