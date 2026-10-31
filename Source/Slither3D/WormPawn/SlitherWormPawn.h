@@ -77,9 +77,7 @@ public:
 
     const FSlitherWormInputState& GetInputState() const;
 
-    void InitializeLife(
-        const uint32 NewLifeId,
-        const uint32 InitialSimulationFrame);
+    bool InitializeLife(const uint32 NewLifeId);
 
     void ResetInputState() const;
 

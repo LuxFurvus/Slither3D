@@ -54,7 +54,8 @@ private:
     void ApplyDeaths(
         const ASlitherArena* Arena,
         USlitherFoodManagerComponent* FoodManager,
-        USlitherWormSpawnComponent* SpawnManager);
+        USlitherWormSpawnComponent* SpawnManager,
+        const double ServerTime);
 
     void PublishSnapshots(
         const TArray<TWeakObjectPtr<ASlitherWormPawn>>& WormPawns) const;

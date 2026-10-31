@@ -38,6 +38,9 @@ public:
         const FVector& AimDirection,
         FVector& NormalizedDirection);
 
+    UFUNCTION(Server, Reliable)
+    void ServerRequestRespawn(uint32 LifeId);
+
     UFUNCTION(Server, Unreliable)
     void ServerSubmitInput(
         uint32 LifeId,

@@ -2,10 +2,12 @@
 #pragma once
 
 #include "GameFramework/GameMode.h"
+#include "SlitherWormSpawnTypes.h"
 
 #include "SlitherGameMode.generated.h"
 
 class ASlitherArena;
+class ASlitherPlayerState;
 class USlitherFoodManagerComponent;
 class USlitherWormCollisionComponent;
 class USlitherWormSimulationComponent;
@@ -19,6 +21,10 @@ class ASlitherGameMode : public AGameMode
 private:
 
     bool ArenaInitializationAttempted = false;
+    bool ProcessingSpawnRequests = false;
+    bool EndingPlay = false;
+
+    TArray<FSlitherSpawnRequest> SpawnRequests;
 
     UPROPERTY(Transient)
     TObjectPtr<ASlitherArena> ArenaActor = nullptr;
@@ -49,15 +55,39 @@ private:
 
     void InitializeArena();
 
-    TOptional<TPair<FTransform, int32>> TryGetSpawnTransform();
+    double GetSpawnServerTime() const;
+
+    ASlitherPlayerState* GetSpawnPlayerState(AController* Controller) const;
+
+    int32 FindSpawnRequest(const AController* Controller) const;
+
+    bool IsSpawnRequestCurrent(const FSlitherSpawnRequest& Request) const;
+
+    static bool CompareSpawnRequests(
+        const FSlitherSpawnRequest& First,
+        const FSlitherSpawnRequest& Second);
+
+    static void DiscardSpawnedPawn(AController* Controller, APawn* SpawnedPawn);
+
+    bool TrySpawnRequest(const FSlitherSpawnRequest& Request);
+
+    void ProcessSpawnRequests(const double ServerTime);
 
     void StartPlay() override;
+
+protected:
+
+    void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 public:
 
     void Tick(const float DeltaSeconds) override;
 
     void RestartPlayer(AController* NewPlayer) override;
+
+    bool TryRequestRespawn(AController* Controller, const uint32 LifeId);
+
+    void Logout(AController* Exiting) override;
 
     APawn* SpawnDefaultPawnAtTransform_Implementation(
         AController* NewPlayer,

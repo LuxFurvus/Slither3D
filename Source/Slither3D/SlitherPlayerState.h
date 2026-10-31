@@ -3,7 +3,7 @@
 
 #include "GameFramework/PlayerState.h"
 
-#include "Settings/SlitherGameSettingsTypes.h"
+#include "SlitherPlayerLifeTypes.h"
 
 #include "SlitherPlayerState.generated.h"
 
@@ -15,16 +15,8 @@ class ASlitherPlayerState : public APlayerState
 
 private:
 
-    uint32 LifeId = 0;
-
     UPROPERTY(Replicated)
-    int32 Mass = FSlitherSettingsGrowth::InitialMass;
-
-    UPROPERTY(Replicated)
-    bool Alive = false;
-
-    UPROPERTY(Replicated)
-    int32 Kills = 0;
+    FSlitherPlayerLifeData LifeData;
 
 public:
 
@@ -38,12 +30,32 @@ public:
 
     bool TryEndLife(const uint32 ExpectedLifeId);
 
-    void AddKill();
+    void FinalizeLifeDeath(
+        const uint32 ExpectedLifeId,
+        const double ServerTime);
+
+    void AddKill(const uint32 ExpectedLifeId);
 
     int32 AddMass(const int32 Nutrition);
 
     void GetLifetimeReplicatedProps(
         TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
-    uint32 BeginNextLife();
+    const FSlitherPlayerLifeData& GetLifeData() const;
+
+    bool IsWaitingForSpawn() const;
+
+    bool TryQueueRespawn(
+        const uint32 ExpectedLifeId,
+        const double ServerTime);
+
+    uint32 CalculateNextLifeId() const;
+
+    bool TryBeginNextLife(
+        const uint32 ExpectedLifeId,
+        const double SpawnServerTime);
+
+    double GetLifeDuration(const double ServerTime) const;
+
+    double GetRespawnRemaining(const double ServerTime) const;
 };

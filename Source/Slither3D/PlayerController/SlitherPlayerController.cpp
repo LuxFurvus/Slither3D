@@ -4,6 +4,7 @@
 #include "SlitherPlayerCameraComponent.h"
 #include "SlitherPlayerInputComponent.h"
 #include "SlitherPlayerServerComponent.h"
+#include "Slither3D/SlitherPlayerState.h"
 
 
 ASlitherPlayerController::ASlitherPlayerController()
@@ -63,6 +64,33 @@ void ASlitherPlayerController::ReceivedPlayer()
     Super::ReceivedPlayer();
 
     InitializeLocalPresentation();
+}
+
+void ASlitherPlayerController::RequestRespawn()
+{
+    const bool Local = IsLocalController();
+
+    if (!Local || !PlayerServerComponent)
+    {
+        return;
+    }
+
+    const ASlitherPlayerState* SlitherPlayerState =
+        GetPlayerState<ASlitherPlayerState>();
+
+    if (!SlitherPlayerState)
+    {
+        return;
+    }
+
+    const FSlitherPlayerLifeData& LifeData = SlitherPlayerState->GetLifeData();
+
+    if (LifeData.LifeId == 0 || LifeData.State != ESlitherLifeState::Dead)
+    {
+        return;
+    }
+
+    PlayerServerComponent->ServerRequestRespawn(LifeData.LifeId);
 }
 
 void ASlitherPlayerController::UpdateCameraManager(

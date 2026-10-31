@@ -3,6 +3,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "SlitherWormSpawnTypes.h"
 
 #include "SlitherWormSpawnComponent.generated.h"
 
@@ -18,17 +19,42 @@ class USlitherWormSpawnComponent : public UActorComponent
 
 private:
 
-    static constexpr int32 SpawnSlotCount = 8;
+    TArray<TWeakObjectPtr<ASlitherWormPawn>> WormPawns;
+    TArray<FSlitherSpawnObstacle> Obstacles;
+    TMap<FIntPoint, TArray<int32>> ObstacleCells;
+    TSet<int32> CandidateIndices;
 
-    TArray<FVector2D> FixedSpawnOffsets;
+private:
 
-    TArray<TWeakObjectPtr<ASlitherWormPawn>> SpawnSlotPawns;
+    bool BuildObstacleGrid();
+
+    void AddObstacle(const FVector& Location, const double Radius);
+
+    static void GetCellBounds(
+        const FVector2D& Center,
+        const double Radius,
+        FIntPoint& OutMinimum,
+        FIntPoint& OutMaximum);
+
+    bool CanPlaceElement(
+        const ASlitherArena* Arena,
+        const FVector2D& Center,
+        const double Radius);
+
+    TOptional<FTransform> TryBuildSpawnTransform(
+        const ASlitherArena* Arena,
+        const FVector2D& Center,
+        const double Yaw);
+
+protected:
+
+    void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 public:
 
     USlitherWormSpawnComponent();
 
-    TOptional<TPair<FTransform, int32>> TryGetSpawnTransform(
+    TOptional<FTransform> TryGetSpawnTransform(
         const ASlitherArena* Arena);
 
     ASlitherWormPawn* SpawnWorm(
@@ -36,11 +62,9 @@ public:
         UClass* PawnClass,
         const FTransform& SpawnTransform);
 
-    void RegisterSpawnSlotPawn(
-        int32 SpawnSlotIndex,
-        ASlitherWormPawn* WormPawn);
+    void RegisterWormPawn(ASlitherWormPawn* WormPawn);
 
-    void UnregisterSpawnSlotPawn(const ASlitherWormPawn* WormPawn);
+    void UnregisterWormPawn(const ASlitherWormPawn* WormPawn);
 
-    const TArray<TWeakObjectPtr<ASlitherWormPawn>>& GetSpawnSlotPawns() const;
+    const TArray<TWeakObjectPtr<ASlitherWormPawn>>& GetWormPawns() const;
 };

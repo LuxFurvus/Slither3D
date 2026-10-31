@@ -11,6 +11,7 @@
 #include "UnrealClient.h"
 
 #include "Slither3D/SlitherArena.h"
+#include "Slither3D/SlitherPlayerState.h"
 #include "SlitherPlayerServerComponent.h"
 #include "Slither3D/WormPawn/SlitherWormPawn.h"
 #include "Slither3D/Settings/SlitherGameSettingsTypes.h"
@@ -251,7 +252,20 @@ void USlitherPlayerInputComponent::UpdateLocalInput(
     const bool PawnIsBeingDestroyed = WormPawn->IsActorBeingDestroyed();
     const uint32 CurrentLifeId = WormPawn->GetLifeId();
 
-    if (PawnIsBeingDestroyed || CurrentLifeId == 0)
+    const ASlitherPlayerState* SlitherPlayerState =
+        PlayerController->GetPlayerState<ASlitherPlayerState>();
+
+    if (!SlitherPlayerState)
+    {
+        ResetLocalInput();
+        return;
+    }
+
+    const uint32 PlayerLifeId = SlitherPlayerState->GetLifeId();
+    const bool Alive = SlitherPlayerState->IsAlive();
+
+    if (PawnIsBeingDestroyed || CurrentLifeId == 0
+        || !Alive || PlayerLifeId != CurrentLifeId)
     {
         ResetLocalInput();
         return;

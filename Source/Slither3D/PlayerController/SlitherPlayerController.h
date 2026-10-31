@@ -44,4 +44,7 @@ public:
 
     void UpdateCameraManager(
         const float DeltaSeconds) override;
+
+    UFUNCTION(Exec)
+    void RequestRespawn();
 };

@@ -6,6 +6,7 @@
 #include "Math/UnrealMathUtility.h"
 
 #include "Slither3D/WormPawn/SlitherWormPawn.h"
+#include "Slither3D/GameMode/SlitherGameMode.h"
 #include "Slither3D/Settings/SlitherGameSettingsTypes.h"
 
 
@@ -160,6 +161,34 @@ void USlitherPlayerServerComponent::ServerSubmitInput_Implementation(
 
     WormPawn->SubmitInput(
         LifeId, Sequence, NormalizedDirection, WantsBoost, InputTime);
+}
+
+void USlitherPlayerServerComponent::ServerRequestRespawn_Implementation(
+    const uint32 LifeId)
+{
+    AActor* OwnerActor = GetOwner();
+    APlayerController* PlayerController = Cast<APlayerController>(OwnerActor);
+
+    if (!PlayerController)
+    {
+        return;
+    }
+
+    const bool Authority = PlayerController->HasAuthority();
+    UWorld* ThisWorld = GetWorld();
+
+    if (!Authority || !ThisWorld)
+    {
+        return;
+    }
+
+    ASlitherGameMode* SlitherGameMode =
+        ThisWorld->GetAuthGameMode<ASlitherGameMode>();
+
+    if (SlitherGameMode)
+    {
+        SlitherGameMode->TryRequestRespawn(PlayerController, LifeId);
+    }
 }
 
 void USlitherPlayerServerComponent::EndPlay(

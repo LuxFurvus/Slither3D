@@ -55,7 +55,8 @@ bool USlitherWormSimulationComponent::CanUseStepState(
 void USlitherWormSimulationComponent::ApplyDeaths(
     const ASlitherArena* Arena,
     USlitherFoodManagerComponent* FoodManager,
-    USlitherWormSpawnComponent* SpawnManager)
+    USlitherWormSpawnComponent* SpawnManager,
+    const double ServerTime)
 {
     AcceptedDeaths.Reset();
 
@@ -109,7 +110,18 @@ void USlitherWormSimulationComponent::ApplyDeaths(
             continue;
         }
 
-        Killer->AddKill();
+        Killer->AddKill(Death.KillerLifeId);
+    }
+
+    // Finalize statistics only after awarding every kill from this substep.
+    for (const FSlitherWormDeathRecord& Death : AcceptedDeaths)
+    {
+        ASlitherPlayerState* PlayerState = Death.PlayerState.Get();
+
+        if (PlayerState)
+        {
+            PlayerState->FinalizeLifeDeath(Death.LifeId, ServerTime);
+        }
     }
 
     for (const FSlitherWormDeathRecord& Death : AcceptedDeaths)
@@ -150,7 +162,7 @@ void USlitherWormSimulationComponent::ApplyDeaths(
         }
 
         WormPawn->ResetInputState();
-        SpawnManager->UnregisterSpawnSlotPawn(WormPawn);
+        SpawnManager->UnregisterWormPawn(WormPawn);
         AController* Controller = WormPawn->GetController();
 
         if (Controller)
@@ -265,7 +277,7 @@ void USlitherWormSimulationComponent::SimulateStep(
     FoodManager->GatherCollisionEntries(FoodEntries);
     CollisionManager->BuildCollisionGrid(StepStates, FoodEntries);
     CollisionManager->FindContacts(StepStates, FoodEntries, FoodContacts, DeathRecords);
-    ApplyDeaths(Arena, FoodManager, SpawnManager);
+    ApplyDeaths(Arena, FoodManager, SpawnManager, ServerTime);
     FoodManager->SpawnPendingDeathFood();
     FoodManager->CollectFood(FoodContacts);
 

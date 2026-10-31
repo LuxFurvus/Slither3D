@@ -119,6 +119,26 @@ static_assert(
     "Respawn.RespawnDelay must be at least 0.001 seconds.");
 
 static_assert(
+    FSlitherSettingsRespawn::SpawnClearance >= 0.0,
+    "Respawn.SpawnClearance must not be negative.");
+
+static_assert(
+    FSlitherSettingsRespawn::RandomSpawnAttemptCount > 0,
+    "Respawn.RandomSpawnAttemptCount must be positive.");
+
+static_assert(
+    FSlitherSettingsRespawn::SpawnRetryInterval > 0.0,
+    "Respawn.SpawnRetryInterval must be positive.");
+
+static_assert(
+    FSlitherSettingsRespawn::SpawnGridSpacing > 0.0,
+    "Respawn.SpawnGridSpacing must be positive.");
+
+static_assert(
+    FSlitherSettingsRespawn::SpawnGridDirectionCount > 0,
+    "Respawn.SpawnGridDirectionCount must be positive.");
+
+static_assert(
     FSlitherSettingsNetwork::ServerSimulationRate >= 10.0f,
     "Network.ServerSimulationRate must be at least 10.");
 

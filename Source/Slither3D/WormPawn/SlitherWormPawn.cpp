@@ -157,30 +157,34 @@ const FSlitherWormInputState& ASlitherWormPawn::GetInputState() const
     return InputState;
 }
 
-void ASlitherWormPawn::InitializeLife(
-    const uint32 NewLifeId,
-    const uint32 InitialSimulationFrame)
+bool ASlitherWormPawn::InitializeLife(const uint32 NewLifeId)
 {
     const bool HasServerAuthority = HasAuthority();
+    const bool BeingDestroyed = IsActorBeingDestroyed();
 
-    if (!HasServerAuthority || NewLifeId == 0 || LifeId > 0)
+    if (!HasServerAuthority || BeingDestroyed || NewLifeId == 0 || LifeId > 0
+        || !WormBodyComponent || !WormVisualComponent || !WormMovementComponent)
     {
-        return;
+        return false;
+    }
+
+    const FVector HeadLocation = GetActorLocation();
+    const FVector HeadDirection = GetActorForwardVector();
+    const bool InvalidLocation = HeadLocation.ContainsNaN();
+    const bool InvalidDirection = HeadDirection.ContainsNaN();
+
+    if (InvalidLocation || InvalidDirection)
+    {
+        return false;
     }
 
     LifeId = NewLifeId;
     ResetInputState();
-
-    const FVector HeadLocation = GetActorLocation();
-    const FVector HeadDirection = GetActorForwardVector();
     WormBodyComponent->InitializeLife(LifeId, HeadLocation, HeadDirection);
     WormVisualComponent->ResetForLife(LifeId);
-
-    if (const UWorld* ThisWorld = GetWorld())
-    {
-        const double ServerTime = ThisWorld->GetTimeSeconds();
-        PublishSnapshot(InitialSimulationFrame, ServerTime);
-    }
+    const TArray<FVector>& Segments = WormBodyComponent->GetServerSegmentLocations();
+    const int32 SegmentCount = Segments.Num();
+    return SegmentCount == FSlitherSettingsGrowth::InitialElementCount - 1;
 }
 
 void ASlitherWormPawn::ResetInputState() const
