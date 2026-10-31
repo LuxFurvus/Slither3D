@@ -201,11 +201,11 @@ bool ASlitherArena::CanPlaceCircle(
     const double MinimumY = Bounds.Min.Y + Radius;
     const double MaximumY = Bounds.Max.Y - Radius;
 
-    const bool Result
+    const bool bCanPlaceCircle
         = Center.X >= MinimumX
         && Center.X <= MaximumX
         && Center.Y >= MinimumY
         && Center.Y <= MaximumY;
 
-    return Result;
+    return bCanPlaceCircle;
 }
