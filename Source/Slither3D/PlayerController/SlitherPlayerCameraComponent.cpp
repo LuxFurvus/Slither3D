@@ -319,7 +319,8 @@ void USlitherPlayerCameraComponent::EndPlay(
 void USlitherPlayerCameraComponent::UpdateCamera(const float DeltaSeconds)
 {
     AActor* OwnerActor = GetOwner();
-    APlayerController* PlayerController
+
+    const APlayerController* PlayerController
         = Cast<APlayerController>(OwnerActor);
 
     if (!PlayerController)
@@ -327,7 +328,8 @@ void USlitherPlayerCameraComponent::UpdateCamera(const float DeltaSeconds)
         return;
     }
 
-    if (const bool ControllerIsLocal = PlayerController->IsLocalController())
+    if (const bool ControllerIsLocal
+        = PlayerController->IsLocalController())
     {
         APawn* CurrentPawn = PlayerController->GetPawn();
 

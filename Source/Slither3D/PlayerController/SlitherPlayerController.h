@@ -5,7 +5,6 @@
 
 #include "SlitherPlayerController.generated.h"
 
-
 class USlitherPlayerCameraComponent;
 class USlitherPlayerInputComponent;
 class USlitherPlayerServerComponent;
@@ -38,10 +37,10 @@ protected:
 
 public:
 
+    void ReceivedPlayer() override;
+
     void PlayerTick(
         const float DeltaSeconds) override;
-
-    void ReceivedPlayer() override;
 
     void UpdateCameraManager(
         const float DeltaSeconds) override;
