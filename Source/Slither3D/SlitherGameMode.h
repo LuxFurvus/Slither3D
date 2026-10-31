@@ -21,27 +21,32 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<ASlitherArena> Arena = nullptr;
 
-    UPROPERTY(Category = "Worm")
+    UPROPERTY()
     TObjectPtr<USlitherWormSimulationComponent> WormSimulationComponent = nullptr;
 
-    UPROPERTY(Category = "Worm")
+    UPROPERTY()
     TObjectPtr<USlitherWormSpawnComponent> WormSpawnComponent = nullptr;
 
 private:
 
     ASlitherGameMode();
 
-    ASlitherArena* InitializeArena();
+    ASlitherArena* GetSingletonArena() const;
+
+    static void CheckArenaRotationAndScale(
+        const AActor* InArenaActor);
+
+    void InitializeArena();
+
+    TOptional<TPair<FTransform, int32>> TryGetSpawnTransform();
+
+    ASlitherArena* GetArena() const;
 
     void StartPlay() override;
 
 public:
 
-    void Tick(float DeltaSeconds) override;
-
-    ASlitherArena* GetArena() const;
-
-    TOptional<TPair<FTransform, int32>> TryGetSpawnTransform();
+    void Tick(const float DeltaSeconds) override;
 
     void RestartPlayer(AController* NewPlayer) override;
 

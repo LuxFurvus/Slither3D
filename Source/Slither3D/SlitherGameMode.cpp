@@ -34,12 +34,60 @@ ASlitherGameMode::ASlitherGameMode()
     WormSimulationComponent
         = CreateDefaultSubobject<USlitherWormSimulationComponent>(
             TEXT("WormSimulationComponent"));
+
     WormSpawnComponent
         = CreateDefaultSubobject<USlitherWormSpawnComponent>(
             TEXT("WormSpawnComponent"));
 }
 
-ASlitherArena* ASlitherGameMode::InitializeArena()
+ASlitherArena* ASlitherGameMode::GetSingletonArena() const
+{
+    const UWorld* ThisWorld = GetWorld();
+    check(ThisWorld);
+
+    UClass* ArenaClass = ASlitherArena::StaticClass();
+    TArray<AActor*> FoundActors;
+
+    UGameplayStatics::GetAllActorsOfClass(
+        ThisWorld, ArenaClass, FoundActors);
+
+    const int32 ArenaCount = FoundActors.Num();
+    checkf(ArenaCount == 1,
+        TEXT("There must be only one arena actor in this world!"));
+
+    AActor* FoundActor
+        = FoundActors[0];
+
+    ASlitherArena* FoundArena
+        = Cast<ASlitherArena>(FoundActor);
+
+    check(FoundArena);
+
+    return FoundArena;
+}
+
+void ASlitherGameMode::CheckArenaRotationAndScale(
+    const AActor* InArenaActor)
+{
+    constexpr double TransformTolerance = 0.0001;
+
+    const FQuat ArenaRotation = InArenaActor->GetActorQuat();
+    const bool RotationIsIdentity
+        = ArenaRotation.Equals(FQuat::Identity, TransformTolerance);
+
+    const FVector ArenaScale = InArenaActor->GetActorScale3D();
+    const bool ScaleIsUnit
+        = ArenaScale.Equals(FVector::OneVector, TransformTolerance);
+
+    const bool bAreRotationAndScaleCorrect
+        = RotationIsIdentity
+        && ScaleIsUnit;
+
+    checkf(bAreRotationAndScaleCorrect,
+        TEXT("Arena must have identity rotation and unit scale."));
+}
+
+void ASlitherGameMode::InitializeArena()
 {
     const bool HasServerAuthority
         = HasAuthority();
@@ -47,67 +95,29 @@ ASlitherArena* ASlitherGameMode::InitializeArena()
 
     if (ArenaInitializationAttempted)
     {
-        ASlitherArena* ArenaPointer = GetArena();
-
-        return ArenaPointer;
+        return;
     }
 
     check(Arena == nullptr);
     ArenaInitializationAttempted = true;
 
-    const UWorld* ThisWorld = GetWorld();
-    check(ThisWorld);
+    ASlitherArena* FoundArena
+        = GetSingletonArena();
 
-    UClass* ArenaClass = ASlitherArena::StaticClass();
-    TArray<AActor*> FoundActors;
-
-    UGameplayStatics::GetAllActorsOfClass(ThisWorld, ArenaClass, FoundActors);
-
-    const int32 ArenaCount = FoundActors.Num();
-    if (ArenaCount != 1)
-    {
-        UE_LOG(SlitherLog, Error,
-            TEXT("Expected exactly one arena, found %d; simulation is disabled."),
-            ArenaCount);
-        return nullptr;
-    }
-
-    AActor* FoundActor = FoundActors[0];
-    ASlitherArena* FoundArena = Cast<ASlitherArena>(FoundActor);
-    check(FoundArena);
-
-    constexpr double TransformTolerance = 0.0001;
-
-    const FQuat ArenaRotation = FoundArena->GetActorQuat();
-    const bool RotationIsIdentity
-        = ArenaRotation.Equals(FQuat::Identity, TransformTolerance);
-
-    const FVector ArenaScale = FoundArena->GetActorScale3D();
-    const bool ScaleIsUnit
-        = ArenaScale.Equals(FVector::OneVector, TransformTolerance);
-    if (!RotationIsIdentity || !ScaleIsUnit)
-    {
-        UE_LOG(SlitherLog, Error,
-            TEXT("Arena must have identity rotation and unit scale; simulation is disabled."));
-        return nullptr;
-    }
+    CheckArenaRotationAndScale(FoundArena);
 
     Arena = FoundArena;
-
-    return FoundArena;
 }
 
 void ASlitherGameMode::StartPlay()
 {
-    const ASlitherArena* ArenaPointer
-        = InitializeArena();
+    InitializeArena();
 
-    const bool ArenaIsReady
-        = static_cast<bool>(ArenaPointer);
+    check(Arena);
 
     Super::StartPlay();
 
-    SetActorTickEnabled(ArenaIsReady);
+    AActor::SetActorTickEnabled(true);
 }
 
 void ASlitherGameMode::Tick(const float DeltaSeconds)
@@ -144,7 +154,14 @@ ASlitherArena* ASlitherGameMode::GetArena() const
 
 TOptional<TPair<FTransform, int32>> ASlitherGameMode::TryGetSpawnTransform()
 {
-    const ASlitherArena* ArenaPointer = InitializeArena();
+    const ASlitherArena* ArenaPointer = GetArena();
+    if (!ArenaPointer)
+    {
+        InitializeArena();
+        ArenaPointer = GetArena();
+    }
+    check(ArenaPointer);
+
     const TOptional<TPair<FTransform, int32>> OptionalSpawnResult
         = WormSpawnComponent->TryGetSpawnTransform(ArenaPointer);
 
