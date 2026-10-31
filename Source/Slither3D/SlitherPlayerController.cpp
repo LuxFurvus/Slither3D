@@ -140,7 +140,7 @@ ACameraActor* ASlitherPlayerController::CreateLocalCamera()
         if (ArenaCount == 1)
         {
             TargetLocation = FoundArena->GetActorLocation();
-            TargetLocation.Z = FoundArena->GetGameplayPlaneZ();
+            TargetLocation.Z = FoundArena->GetWormHeadPlaneZ();
         }
         else
         {

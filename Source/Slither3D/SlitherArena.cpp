@@ -10,6 +10,67 @@
 #include "Settings/SlitherGameSettingsTypes.h"
 
 
+ASlitherArena::ASlitherArena()
+{
+    PrimaryActorTick.bCanEverTick = false;
+
+    InitComponents();
+
+    ImplementStaticMeshes();
+
+    UpdateGeometry();
+}
+
+void ASlitherArena::InitComponents()
+{
+    ArenaRoot
+        = CreateDefaultSubobject<USceneComponent>(TEXT("ArenaRoot"));
+    SetRootComponent(ArenaRoot);
+    ArenaRoot->SetMobility(EComponentMobility::Static);
+
+    Floor
+        = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Floor"));
+    Floor->SetupAttachment(ArenaRoot);
+    Floor->SetMobility(EComponentMobility::Static);
+
+    NegativeXWall
+        = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("NegativeXWall"));
+    NegativeXWall->SetupAttachment(ArenaRoot);
+    NegativeXWall->SetMobility(EComponentMobility::Static);
+
+    PositiveXWall
+        = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PositiveXWall"));
+    PositiveXWall->SetupAttachment(ArenaRoot);
+    PositiveXWall->SetMobility(EComponentMobility::Static);
+
+    NegativeYWall
+        = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("NegativeYWall"));
+    NegativeYWall->SetupAttachment(ArenaRoot);
+    NegativeYWall->SetMobility(EComponentMobility::Static);
+
+    PositiveYWall
+        = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PositiveYWall"));
+    PositiveYWall->SetupAttachment(ArenaRoot);
+    PositiveYWall->SetMobility(EComponentMobility::Static);
+}
+
+void ASlitherArena::ImplementStaticMeshes() const
+{
+    const ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMeshFinder(
+        TEXT("/Engine/BasicShapes/Cube.Cube"));
+
+    const bool CubeMeshFound = CubeMeshFinder.Succeeded();
+    check(CubeMeshFound);
+
+    UStaticMesh* CubeMesh = CubeMeshFinder.Object;
+
+    ConfigureGeometryComponent(Floor, CubeMesh);
+    ConfigureGeometryComponent(NegativeXWall, CubeMesh);
+    ConfigureGeometryComponent(PositiveXWall, CubeMesh);
+    ConfigureGeometryComponent(NegativeYWall, CubeMesh);
+    ConfigureGeometryComponent(PositiveYWall, CubeMesh);
+}
+
 void ASlitherArena::ConfigureGeometryComponent(
     UStaticMeshComponent* GeometryComponent,
     UStaticMesh* CubeMesh)
@@ -71,12 +132,22 @@ void ASlitherArena::UpdateGeometry() const
     PositiveYWall->SetRelativeLocation(PositiveYWallLocation);
 }
 
-double ASlitherArena::GetGameplayPlaneZ() const
+void ASlitherArena::OnConstruction(
+    const FTransform& Transform)
 {
-    const FVector ArenaLocation = GetActorLocation();
+    Super::OnConstruction(Transform);
+
+    UpdateGeometry();
+}
+
+double ASlitherArena::GetWormHeadPlaneZ() const
+{
+    const FVector ArenaLocation
+        = GetActorLocation();
 
     const double GameplayPlaneZ
-        = ArenaLocation.Z + FSlitherSettingsBody::HeadRadius;
+        = ArenaLocation.Z
+        + FSlitherSettingsBody::HeadRadius;
 
     return GameplayPlaneZ;
 }
@@ -84,7 +155,7 @@ double ASlitherArena::GetGameplayPlaneZ() const
 FPlane ASlitherArena::GetGameplayPlane() const
 {
     FVector PlaneOrigin = GetActorLocation();
-    const double GameplayPlaneZ = GetGameplayPlaneZ();
+    const double GameplayPlaneZ = GetWormHeadPlaneZ();
 
     PlaneOrigin.Z = GameplayPlaneZ;
 
@@ -113,64 +184,6 @@ FBox2D ASlitherArena::GetPlayableBounds() const
     const FBox2D PlayableBounds(Minimum, Maximum);
 
     return PlayableBounds;
-}
-
-void ASlitherArena::OnConstruction(const FTransform& Transform)
-{
-    Super::OnConstruction(Transform);
-
-    UpdateGeometry();
-}
-
-ASlitherArena::ASlitherArena()
-{
-    PrimaryActorTick.bCanEverTick = false;
-
-    ArenaRoot
-        = CreateDefaultSubobject<USceneComponent>(TEXT("ArenaRoot"));
-    SetRootComponent(ArenaRoot);
-    ArenaRoot->SetMobility(EComponentMobility::Static);
-
-    Floor
-        = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Floor"));
-    Floor->SetupAttachment(ArenaRoot);
-    Floor->SetMobility(EComponentMobility::Static);
-
-    NegativeXWall
-        = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("NegativeXWall"));
-    NegativeXWall->SetupAttachment(ArenaRoot);
-    NegativeXWall->SetMobility(EComponentMobility::Static);
-
-    PositiveXWall
-        = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PositiveXWall"));
-    PositiveXWall->SetupAttachment(ArenaRoot);
-    PositiveXWall->SetMobility(EComponentMobility::Static);
-
-    NegativeYWall
-        = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("NegativeYWall"));
-    NegativeYWall->SetupAttachment(ArenaRoot);
-    NegativeYWall->SetMobility(EComponentMobility::Static);
-
-    PositiveYWall
-        = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PositiveYWall"));
-    PositiveYWall->SetupAttachment(ArenaRoot);
-    PositiveYWall->SetMobility(EComponentMobility::Static);
-
-    const ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMeshFinder(
-        TEXT("/Engine/BasicShapes/Cube.Cube"));
-
-    const bool CubeMeshFound = CubeMeshFinder.Succeeded();
-    check(CubeMeshFound);
-
-    UStaticMesh* CubeMesh = CubeMeshFinder.Object;
-
-    ConfigureGeometryComponent(Floor, CubeMesh);
-    ConfigureGeometryComponent(NegativeXWall, CubeMesh);
-    ConfigureGeometryComponent(PositiveXWall, CubeMesh);
-    ConfigureGeometryComponent(NegativeYWall, CubeMesh);
-    ConfigureGeometryComponent(PositiveYWall, CubeMesh);
-
-    UpdateGeometry();
 }
 
 bool ASlitherArena::CanPlaceCircle(

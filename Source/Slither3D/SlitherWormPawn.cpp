@@ -248,7 +248,7 @@ void ASlitherWormPawn::SimulateMovement(
     FVector NewLocation = OldLocation + AppliedDelta;
     NewLocation.X = FMath::Clamp(NewLocation.X, MinimumX, MaximumX);
     NewLocation.Y = FMath::Clamp(NewLocation.Y, MinimumY, MaximumY);
-    NewLocation.Z = Arena->GetGameplayPlaneZ();
+    NewLocation.Z = Arena->GetWormHeadPlaneZ();
     const double AppliedDistance = AppliedDelta.Size();
     CurrentSpeed = static_cast<float>(AppliedDistance / StepSeconds);
 

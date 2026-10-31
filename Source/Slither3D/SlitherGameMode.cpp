@@ -251,7 +251,7 @@ TOptional<TPair<FTransform, int32>> ASlitherGameMode::TryGetSpawnTransform()
     }
 
     const FVector ArenaLocation = ArenaPointer->GetActorLocation();
-    const double GameplayPlaneZ = ArenaPointer->GetGameplayPlaneZ();
+    const double GameplayPlaneZ = ArenaPointer->GetWormHeadPlaneZ();
 
     constexpr double HeadRadius = FSlitherSettingsBody::HeadRadius;
     check(HeadRadius > 0.0);

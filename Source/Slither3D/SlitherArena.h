@@ -41,6 +41,10 @@ private:
 
     ASlitherArena();
 
+    void InitComponents();
+
+    void ImplementStaticMeshes() const;
+
     static void ConfigureGeometryComponent(
         UStaticMeshComponent* GeometryComponent,
         UStaticMesh* CubeMesh);
@@ -54,7 +58,7 @@ protected:
 
 public:
 
-    double GetGameplayPlaneZ() const;
+    double GetWormHeadPlaneZ() const;
 
     FPlane GetGameplayPlane() const;
 
