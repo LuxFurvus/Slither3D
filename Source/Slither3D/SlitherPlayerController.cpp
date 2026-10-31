@@ -383,7 +383,7 @@ void ASlitherPlayerController::UpdateLocalAim(
         return;
     }
 
-    const FPlane GameplayPlane = ArenaPointer->GetGameplayPlane();
+    const FPlane GameplayPlane = ArenaPointer->GetWormMovementPlane();
     const FVector PlaneNormal = GameplayPlane.GetNormal();
     const double RayDotNormal = FVector::DotProduct(RayDirection, PlaneNormal);
 

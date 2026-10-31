@@ -60,7 +60,7 @@ public:
 
     double GetWormHeadPlaneZ() const;
 
-    FPlane GetGameplayPlane() const;
+    FPlane GetWormMovementPlane() const;
 
     FBox2D GetPlayableBounds() const;
 

@@ -145,21 +145,23 @@ double ASlitherArena::GetWormHeadPlaneZ() const
     const FVector ArenaLocation
         = GetActorLocation();
 
-    const double GameplayPlaneZ
+    const double WormHeadPlaneZ
         = ArenaLocation.Z
         + FSlitherSettingsBody::HeadRadius;
 
-    return GameplayPlaneZ;
+    return WormHeadPlaneZ;
 }
 
-FPlane ASlitherArena::GetGameplayPlane() const
+FPlane ASlitherArena::GetWormMovementPlane() const
 {
     FVector PlaneOrigin = GetActorLocation();
-    const double GameplayPlaneZ = GetWormHeadPlaneZ();
 
-    PlaneOrigin.Z = GameplayPlaneZ;
+    const double WormHeadPlaneZ = GetWormHeadPlaneZ();
 
-    const FPlane GameplayPlane(PlaneOrigin, FVector::UpVector);
+    PlaneOrigin.Z = WormHeadPlaneZ;
+
+    const FPlane GameplayPlane(
+        PlaneOrigin, FVector::UpVector);
 
     return GameplayPlane;
 }
