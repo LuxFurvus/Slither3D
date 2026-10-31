@@ -20,15 +20,18 @@ class USlitherFoodManagerComponent : public UActorComponent
 private:
 
     TMap<uint64, TWeakObjectPtr<ASlitherFood>> Foods;
+
     TSet<uint64> NaturalFoodIds;
+
     TArray<uint64> DeathFoodIdsInCreationOrder;
+
     TArray<FSlitherPendingDeathFood> PendingDeathFood;
+
     double LastDeathFoodWarningTime = -1.0;
+
     uint64 NextFoodId = 1;
+
     bool EndingPlay = false;
-    int32 LastLoggedNaturalCount = INDEX_NONE;
-    int32 LastLoggedDeathCount = INDEX_NONE;
-    int32 LastLoggedTotalCount = INDEX_NONE;
 
     UPROPERTY(EditDefaultsOnly, Category = "Food")
     TSubclassOf<ASlitherFood> FoodClass;
