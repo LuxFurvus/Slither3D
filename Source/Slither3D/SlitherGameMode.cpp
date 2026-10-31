@@ -48,7 +48,8 @@ ASlitherGameMode::ASlitherGameMode()
 
 ASlitherArena* ASlitherGameMode::InitializeArena()
 {
-    const bool HasServerAuthority = HasAuthority();
+    const bool HasServerAuthority
+        = HasAuthority();
     check(HasServerAuthority);
 
     if (ArenaInitializationAttempted)
