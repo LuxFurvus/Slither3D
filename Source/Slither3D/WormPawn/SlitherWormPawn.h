@@ -50,11 +50,12 @@ private:
 
     ASlitherWormPawn();
 
-    void ReceiveSnapshot(const FSlitherWormSnapshot& Snapshot);
+    void ReceiveSnapshot(
+        const FSlitherWormSnapshot& Snapshot);
 
     void ApplyVisualTransform(
         const FVector& HeadLocation,
-        const FVector& HeadDirection);
+        const FVector& HeadDirection) const;
 
     UFUNCTION()
     void OnRep_LifeId();
@@ -97,7 +98,9 @@ public:
         double StepSeconds,
         double ServerTime);
 
-    void PublishSnapshot(uint32 SimulationFrame, double ServerTime);
+    void PublishSnapshot(
+        const uint32 SimulationFrame,
+        double ServerTime);
 
     void UpdateVisualState();
 

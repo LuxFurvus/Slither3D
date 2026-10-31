@@ -11,9 +11,9 @@
 #include "Net/UnrealNetwork.h"
 #include "UObject/ConstructorHelpers.h"
 
-#include "SlitherArena.h"
-#include "SlitherGameState.h"
-#include "Settings/SlitherGameSettingsTypes.h"
+#include "Slither3D/SlitherArena.h"
+#include "Slither3D/SlitherGameState.h"
+#include "Slither3D/Settings/SlitherGameSettingsTypes.h"
 
 
 ASlitherWormPawn::ASlitherWormPawn()
@@ -113,9 +113,7 @@ void ASlitherWormPawn::InitializeLife(
     LifeId = NewLifeId;
     ResetInputState();
 
-    const UWorld* ThisWorld = GetWorld();
-
-    if (ThisWorld)
+    if (const UWorld* ThisWorld = GetWorld())
     {
         const double ServerTime = ThisWorld->GetTimeSeconds();
         PublishSnapshot(InitialSimulationFrame, ServerTime);
@@ -177,7 +175,13 @@ void ASlitherWormPawn::SimulateMovement(
 {
     const bool HasServerAuthority = HasAuthority();
 
-    if (!HasServerAuthority || !Arena || LifeId == 0 || StepSeconds <= 0.0)
+    const bool bCanSimulateMovement
+        = HasServerAuthority
+        && Arena
+        && LifeId != 0
+        && StepSeconds >= 0.0;
+
+    if (!bCanSimulateMovement)
     {
         return;
     }
@@ -260,18 +264,16 @@ void ASlitherWormPawn::PublishSnapshot(
     const uint32 SimulationFrame,
     const double ServerTime)
 {
-    const bool HasServerAuthority = HasAuthority();
-
-    if (!HasServerAuthority || LifeId == 0)
+    if (const bool HasServerAuthority = HasAuthority();
+        !HasServerAuthority || LifeId == 0)
     {
         return;
     }
 
     if (LatestSnapshot.LifeId == LifeId)
     {
-        const uint32 FrameDelta = SimulationFrame - LatestSnapshot.SimulationFrame;
-
-        if (FrameDelta == 0 || FrameDelta > 0x7FFFFFFFu
+        if (const uint32 FrameDelta = SimulationFrame - LatestSnapshot.SimulationFrame;
+            FrameDelta == 0 || FrameDelta > 0x7FFFFFFFu
             || ServerTime <= LatestSnapshot.ServerTime)
         {
             return;
@@ -285,9 +287,9 @@ void ASlitherWormPawn::PublishSnapshot(
     LatestSnapshot.HeadDirection = GetActorForwardVector();
     LatestSnapshot.Speed = CurrentSpeed;
 
-    const ENetMode NetMode = GetNetMode();
-
-    if (NetMode != NM_DedicatedServer)
+    if (const ENetMode NetMode
+            = GetNetMode();
+        NetMode != NM_DedicatedServer)
     {
         ReceiveSnapshot(LatestSnapshot);
     }
@@ -297,7 +299,7 @@ void ASlitherWormPawn::PublishSnapshot(
 
 void ASlitherWormPawn::ApplyVisualTransform(
     const FVector& HeadLocation,
-    const FVector& HeadDirection)
+    const FVector& HeadDirection) const
 {
     const FRotator HeadRotation = HeadDirection.Rotation();
     WormRoot->SetWorldLocationAndRotation(
@@ -355,9 +357,9 @@ void ASlitherWormPawn::ReceiveSnapshot(const FSlitherWormSnapshot& Snapshot)
         SnapshotBuffer.RemoveAt(0, ExcessCount, EAllowShrinking::No);
     }
 
-    const bool HasServerAuthority = HasAuthority();
-
-    if (!HasServerAuthority)
+    if (const bool HasServerAuthority
+            = HasAuthority();
+        !HasServerAuthority)
     {
         const FRotator HeadRotation = Snapshot.HeadDirection.Rotation();
         SetActorLocationAndRotation(
@@ -396,9 +398,9 @@ void ASlitherWormPawn::BeginPlay()
     const FVector HeadDirection = GetActorForwardVector();
     ApplyVisualTransform(HeadLocation, HeadDirection);
 
-    const ENetMode NetMode = GetNetMode();
-
-    if (NetMode == NM_DedicatedServer)
+    if (const ENetMode NetMode
+            = GetNetMode();
+        NetMode == NM_DedicatedServer)
     {
         SetActorTickEnabled(false);
     }
@@ -408,7 +410,8 @@ void ASlitherWormPawn::BeginPlay()
     }
 }
 
-void ASlitherWormPawn::EndPlay(const EEndPlayReason::Type EndPlayReason)
+void ASlitherWormPawn::EndPlay(
+    const EEndPlayReason::Type EndPlayReason)
 {
     SnapshotBuffer.Reset();
     BufferedLifeId = 0;
@@ -419,7 +422,8 @@ void ASlitherWormPawn::EndPlay(const EEndPlayReason::Type EndPlayReason)
     Super::EndPlay(EndPlayReason);
 }
 
-void ASlitherWormPawn::Tick(const float DeltaSeconds)
+void ASlitherWormPawn::Tick(
+    const float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
 

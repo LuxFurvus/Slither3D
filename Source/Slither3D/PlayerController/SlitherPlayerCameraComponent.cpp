@@ -12,7 +12,7 @@
 
 #include "Slither3D/Slither3D.h"
 #include "Slither3D/SlitherArena.h"
-#include "Slither3D/SlitherWormPawn.h"
+#include "Slither3D/WormPawn/SlitherWormPawn.h"
 
 
 USlitherPlayerCameraComponent::USlitherPlayerCameraComponent()

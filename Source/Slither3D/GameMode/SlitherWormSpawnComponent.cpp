@@ -7,7 +7,7 @@
 #include "Misc/AssertionMacros.h"
 
 #include "Slither3D/SlitherArena.h"
-#include "Slither3D/SlitherWormPawn.h"
+#include "Slither3D/WormPawn/SlitherWormPawn.h"
 #include "Slither3D/Settings/SlitherGameSettingsTypes.h"
 
 

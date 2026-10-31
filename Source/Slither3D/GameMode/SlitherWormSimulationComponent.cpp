@@ -7,7 +7,7 @@
 
 #include "Slither3D/Slither3D.h"
 #include "Slither3D/SlitherGameState.h"
-#include "Slither3D/SlitherWormPawn.h"
+#include "Slither3D/WormPawn/SlitherWormPawn.h"
 #include "Slither3D/Settings/SlitherGameSettingsTypes.h"
 
 
