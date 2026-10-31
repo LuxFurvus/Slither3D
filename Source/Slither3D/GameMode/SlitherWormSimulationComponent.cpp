@@ -52,7 +52,7 @@ void USlitherWormSimulationComponent::SimulateStep(
 }
 
 void USlitherWormSimulationComponent::PublishSnapshots(
-    const TArray<TWeakObjectPtr<ASlitherWormPawn>>& WormPawns)
+    const TArray<TWeakObjectPtr<ASlitherWormPawn>>& WormPawns) const
 {
     for (const TWeakObjectPtr<ASlitherWormPawn>& PawnReference : WormPawns)
     {

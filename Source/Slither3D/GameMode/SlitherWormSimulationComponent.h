@@ -33,14 +33,14 @@ private:
         double ServerTime);
 
     void PublishSnapshots(
-        const TArray<TWeakObjectPtr<ASlitherWormPawn>>& WormPawns);
+        const TArray<TWeakObjectPtr<ASlitherWormPawn>>& WormPawns) const;
 
 public:
 
     USlitherWormSimulationComponent();
 
     void UpdateSimulation(
-        float DeltaSeconds,
+        const float DeltaSeconds,
         const ASlitherArena* Arena,
         const TArray<TWeakObjectPtr<ASlitherWormPawn>>& WormPawns);
 
