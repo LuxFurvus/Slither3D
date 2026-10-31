@@ -9,9 +9,9 @@
 #include "Math/UnrealMathUtility.h"
 #include "Misc/AssertionMacros.h"
 
-#include "Slither3D.h"
-#include "SlitherArena.h"
-#include "SlitherWormPawn.h"
+#include "Slither3D/Slither3D.h"
+#include "Slither3D/SlitherArena.h"
+#include "Slither3D/SlitherWormPawn.h"
 #include "SlitherPlayerInputComponent.h"
 #include "SlitherPlayerServerComponent.h"
 

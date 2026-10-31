@@ -10,10 +10,10 @@
 #include "Math/UnrealMathUtility.h"
 #include "UnrealClient.h"
 
-#include "SlitherArena.h"
+#include "Slither3D/SlitherArena.h"
 #include "SlitherPlayerServerComponent.h"
-#include "SlitherWormPawn.h"
-#include "Settings/SlitherGameSettingsTypes.h"
+#include "Slither3D/SlitherWormPawn.h"
+#include "Slither3D/Settings/SlitherGameSettingsTypes.h"
 
 
 USlitherPlayerInputComponent::USlitherPlayerInputComponent()

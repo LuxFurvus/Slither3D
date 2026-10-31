@@ -1,19 +1,19 @@
 ﻿
 #include "SlitherGameMode.h"
 
-#include "Logging/LogMacros.h"
-#include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
+#include "Logging/LogMacros.h"
 #include "Misc/AssertionMacros.h"
 
 #include "SlitherWormSimulationComponent.h"
 #include "SlitherWormSpawnComponent.h"
 #include "Slither3D/SlitherArena.h"
 #include "Slither3D/SlitherGameState.h"
-#include "Slither3D/SlitherPlayerController.h"
 #include "Slither3D/SlitherPlayerState.h"
 #include "Slither3D/SlitherWormPawn.h"
+#include "Slither3D/PlayerController/SlitherPlayerController.h"
 
 
 ASlitherGameMode::ASlitherGameMode()

@@ -5,8 +5,8 @@
 #include "GameFramework/PlayerController.h"
 #include "Math/UnrealMathUtility.h"
 
-#include "SlitherWormPawn.h"
-#include "Settings/SlitherGameSettingsTypes.h"
+#include "Slither3D/SlitherWormPawn.h"
+#include "Slither3D/Settings/SlitherGameSettingsTypes.h"
 
 
 USlitherPlayerServerComponent::USlitherPlayerServerComponent()
@@ -118,7 +118,8 @@ void USlitherPlayerServerComponent::ServerSubmitInput_Implementation(
     }
 
     APawn* CurrentPawn = PlayerController->GetPawn();
-    ASlitherWormPawn* WormPawn = Cast<ASlitherWormPawn>(CurrentPawn);
+    ASlitherWormPawn* WormPawn
+        = Cast<ASlitherWormPawn>(CurrentPawn);
 
     if (!WormPawn)
     {
