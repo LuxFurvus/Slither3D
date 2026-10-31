@@ -32,9 +32,6 @@ private:
     UPROPERTY(Replicated)
     FSlitherReplicatedPath ReplicatedPath;
 
-    UPROPERTY(EditAnywhere, Category = "Worm|Debug")
-    bool DrawServerPath = false;
-
 private:
 
     USlitherBodyComponent();
@@ -54,8 +51,6 @@ private:
     static double CalculateSegmentOffset(
         const int32 SegmentIndex,
         const double Length);
-
-    void DrawPath() const;
 
     bool HasVisualPathRange(
         const double RenderPathDistance,

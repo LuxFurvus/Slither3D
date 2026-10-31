@@ -33,12 +33,6 @@ private:
     UPROPERTY(EditDefaultsOnly, Category = "Food")
     TSubclassOf<ASlitherFood> FoodClass;
 
-    UPROPERTY(EditAnywhere, Category = "Food|Debug")
-    bool LogConsumption = false;
-
-    UPROPERTY(EditAnywhere, Category = "Food|Debug")
-    bool LogFoodCounts = false;
-
 private:
 
     bool HasServerAuthority() const;
@@ -48,8 +42,6 @@ private:
     void RegisterFood(ASlitherFood* Food, const bool NaturalFood);
 
     void RemoveUnavailableFood();
-
-    void LogCounts();
 
     void EnforceDeathFoodLimit();
 

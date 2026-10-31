@@ -113,30 +113,6 @@ void USlitherFoodManagerComponent::RemoveUnavailableFood()
     }
 }
 
-void USlitherFoodManagerComponent::LogCounts()
-{
-#if !UE_BUILD_SHIPPING
-    if (!LogFoodCounts)
-    {
-        return;
-    }
-
-    const int32 NaturalCount = NaturalFoodIds.Num();
-    const int32 DeathCount = DeathFoodIdsInCreationOrder.Num();
-    const int32 TotalCount = Foods.Num();
-
-    if (NaturalCount != LastLoggedNaturalCount || DeathCount != LastLoggedDeathCount
-        || TotalCount != LastLoggedTotalCount)
-    {
-        UE_LOG(SlitherLog, Log, TEXT("Food: natural=%d death=%d total=%d"),
-            NaturalCount, DeathCount, TotalCount);
-        LastLoggedNaturalCount = NaturalCount;
-        LastLoggedDeathCount = DeathCount;
-        LastLoggedTotalCount = TotalCount;
-    }
-#endif
-}
-
 int32 USlitherFoodManagerComponent::ChooseNaturalNutrition()
 {
     const float Roll = FMath::FRand();
@@ -419,16 +395,6 @@ void USlitherFoodManagerComponent::CollectFood(
         {
             continue;
         }
-
-#if !UE_BUILD_SHIPPING
-        if (LogConsumption)
-        {
-            const int32 Mass = PlayerState->GetMass();
-            UE_LOG(SlitherLog, Log,
-                TEXT("Food=%llu Player=%d Life=%u AddedMass=%d Mass=%d"),
-                Contact.FoodId, Contact.PlayerId, Contact.LifeId, AcceptedMass, Mass);
-        }
-#endif
     }
 }
 
@@ -594,8 +560,6 @@ void USlitherFoodManagerComponent::ReplenishNaturalFood(
             break;
         }
     }
-
-    LogCounts();
 }
 
 int32 USlitherFoodManagerComponent::GetNaturalFoodCount() const

@@ -4,7 +4,6 @@
 #include "SlitherPlayerCameraComponent.h"
 #include "SlitherPlayerInputComponent.h"
 #include "SlitherPlayerServerComponent.h"
-#include "Slither3D/SlitherPlayerState.h"
 
 
 ASlitherPlayerController::ASlitherPlayerController()

@@ -35,9 +35,6 @@ private:
     double LastSimulationTime = 0.0;
     double LastDebtWarningTime = -1.0;
 
-    UPROPERTY(EditAnywhere, Category = "Simulation|Debug")
-    bool LogDeaths = false;
-
 private:
 
     void SimulateStep(

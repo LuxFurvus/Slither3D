@@ -1,7 +1,6 @@
 
 #include "SlitherBodyComponent.h"
 
-#include "DrawDebugHelpers.h"
 #include "Engine/World.h"
 #include "Net/UnrealNetwork.h"
 
@@ -106,7 +105,6 @@ void USlitherBodyComponent::InitializeLife(
     }
 
     UpdateServerSegments();
-    DrawPath();
 }
 
 void USlitherBodyComponent::AppendPathPoint(
@@ -211,7 +209,6 @@ void USlitherBodyComponent::ApplyGrowth(
     ReplicatedPath.TrimBefore(
         MinimumDistance, FSlitherSettingsGrowth::MaxServerPathPointCount);
     UpdateServerSegments();
-    DrawPath();
 }
 
 int32 USlitherBodyComponent::CalculateSegmentCount(const double Length)
@@ -663,41 +660,6 @@ bool USlitherBodyComponent::TryBuildVisualBody(
 
     WaitingForPointSequence = 0;
     return true;
-}
-
-void USlitherBodyComponent::DrawPath() const
-{
-#if !UE_BUILD_SHIPPING
-    if (!DrawServerPath)
-    {
-        return;
-    }
-
-    UWorld* ThisWorld = GetWorld();
-
-    if (!ThisWorld)
-    {
-        return;
-    }
-
-    const TArray<FSlitherPathPoint>& Points = ReplicatedPath.GetPoints();
-    const int32 PointCount = Points.Num();
-    const double TailPathDistance = HeadPathDistance - BodyLength;
-    constexpr float Duration = static_cast<float>(
-        FSlitherSettingsNetwork::ServerSimulationInterval);
-
-    for (int32 PointIndex = 1; PointIndex < PointCount; ++PointIndex)
-    {
-        const FSlitherPathPoint& PreviousPoint = Points[PointIndex - 1];
-        const FSlitherPathPoint& Point = Points[PointIndex];
-        const FColor PathColor = Point.PathDistance <= TailPathDistance
-            ? FColor::Cyan : FColor::Green;
-
-        DrawDebugLine(
-            ThisWorld, PreviousPoint.Location, Point.Location,
-            PathColor, false, Duration, 0, 1.0f);
-    }
-#endif
 }
 
 void USlitherBodyComponent::GetLifetimeReplicatedProps(

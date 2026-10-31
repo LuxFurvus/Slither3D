@@ -1,7 +1,6 @@
 
 #include "SlitherWormCollisionComponent.h"
 
-#include "DrawDebugHelpers.h"
 #include "Engine/World.h"
 
 #include "Slither3D/Settings/SlitherGameSettingsTypes.h"
@@ -218,13 +217,6 @@ void USlitherWormCollisionComponent::FindHeadContacts(
             {
                 continue;
             }
-
-#if !UE_BUILD_SHIPPING
-            if (DrawCollisionDebug)
-            {
-                QueriedCells.Add(Cell);
-            }
-#endif
 
             for (const int32 ElementIndex : *Indices)
             {
@@ -513,72 +505,4 @@ void USlitherWormCollisionComponent::FindContacts(
 
     ResolveDeaths(StepStates, OutDeaths);
     OutDeaths.Sort(&USlitherWormCollisionComponent::CompareDeaths);
-    DrawContacts(StepStates, OutDeaths);
-}
-
-void USlitherWormCollisionComponent::DrawContacts(
-    const TArray<FSlitherWormStepState>& StepStates,
-    const TArray<FSlitherWormDeathRecord>& Deaths) const
-{
-#if !UE_BUILD_SHIPPING
-    if (!DrawCollisionDebug)
-    {
-        return;
-    }
-
-    UWorld* ThisWorld = GetWorld();
-
-    if (!ThisWorld)
-    {
-        return;
-    }
-
-    const ENetMode NetMode = ThisWorld->GetNetMode();
-
-    if (NetMode == NM_DedicatedServer)
-    {
-        return;
-    }
-
-    constexpr float Duration = static_cast<float>(
-        FSlitherSettingsNetwork::ServerSimulationInterval);
-    constexpr double CellSize = FSlitherSettingsCollision::CellSize;
-    constexpr double HalfCell = CellSize * 0.5;
-    const FVector Extent(HalfCell, HalfCell, 1.0);
-    double PlaneZ = 0.0;
-
-    for (const FSlitherWormStepState& State : StepStates)
-    {
-        PlaneZ = State.CurrentHeadLocation.Z;
-        DrawDebugLine(
-            ThisWorld, State.PreviousHeadLocation, State.CurrentHeadLocation,
-            FColor::Yellow, false, Duration, 0, 1.5f);
-    }
-
-    for (const FIntPoint& Cell : QueriedCells)
-    {
-        const FVector Center(
-            (Cell.X + 0.5) * CellSize, (Cell.Y + 0.5) * CellSize, PlaneZ);
-        DrawDebugBox(
-            ThisWorld, Center, Extent, FColor::Cyan, false, Duration, 0, 0.5f);
-    }
-
-    for (const FSlitherWormDeathRecord& Death : Deaths)
-    {
-        for (const FSlitherWormStepState& State : StepStates)
-        {
-            if (State.PlayerId != Death.PlayerId || State.LifeId != Death.LifeId)
-            {
-                continue;
-            }
-
-            const FVector Location = FMath::Lerp(
-                State.PreviousHeadLocation, State.MovementResult.IntendedHeadLocation,
-                Death.ContactAlpha);
-            DrawDebugSphere(
-                ThisWorld, Location, 6.0f, 8, FColor::Red, false, Duration, 0, 1.5f);
-            break;
-        }
-    }
-#endif
 }

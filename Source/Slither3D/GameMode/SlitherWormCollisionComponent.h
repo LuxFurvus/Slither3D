@@ -26,9 +26,6 @@ private:
     TArray<int32> DeathContactIndices;
     TArray<int32> EarlierDeathContactIndices;
 
-    UPROPERTY(EditAnywhere, Category = "Collision|Debug")
-    bool DrawCollisionDebug = false;
-
 private:
 
     bool HasServerAuthority() const;
@@ -72,10 +69,6 @@ private:
         const double CombinedRadius,
         const double MaximumAlpha,
         double& OutContactAlpha);
-
-    void DrawContacts(
-        const TArray<FSlitherWormStepState>& StepStates,
-        const TArray<FSlitherWormDeathRecord>& Deaths) const;
 
 public:
 

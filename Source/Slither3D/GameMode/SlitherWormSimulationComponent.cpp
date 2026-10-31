@@ -127,29 +127,6 @@ void USlitherWormSimulationComponent::ApplyDeaths(
     for (const FSlitherWormDeathRecord& Death : AcceptedDeaths)
     {
         FoodManager->QueueDeathFood(Arena, Death);
-
-#if !UE_BUILD_SHIPPING
-        if (LogDeaths)
-        {
-            const TCHAR* ReasonName = TEXT("Wall");
-
-            if (Death.Reason == ESlitherDeathReason::Head)
-            {
-                ReasonName = TEXT("Head");
-            }
-            else if (Death.Reason == ESlitherDeathReason::Body)
-            {
-                ReasonName = TEXT("Body");
-            }
-
-            const int32 DropMass = FMath::FloorToInt(
-                Death.Mass * FSlitherSettingsFood::DeathFoodMassFraction);
-            UE_LOG(SlitherLog, Log,
-                TEXT("Death Frame=%u Player=%d Life=%u Reason=%s Alpha=%.9f Killer=%d DropMass=%d"),
-                SimulationFrame, Death.PlayerId, Death.LifeId, ReasonName,
-                Death.ContactAlpha, Death.KillerPlayerId, DropMass);
-        }
-#endif
     }
 
     for (const FSlitherWormDeathRecord& Death : AcceptedDeaths)
