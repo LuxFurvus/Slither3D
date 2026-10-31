@@ -68,18 +68,18 @@ public:
 
     void PreReplicatedRemove(
         const TArrayView<int32>& RemovedIndices,
-        const int32 FinalSize);
+        const int32 FinalSize) const;
 
     void PostReplicatedAdd(
         const TArrayView<int32>& AddedIndices,
-        const int32 FinalSize);
+        const int32 FinalSize) const;
 
     void PostReplicatedChange(
         const TArrayView<int32>& ChangedIndices,
-        const int32 FinalSize);
+        const int32 FinalSize) const;
 
     void PostReplicatedReceive(
-        const FFastArraySerializer::FPostReplicatedReceiveParameters& Parameters);
+        const FFastArraySerializer::FPostReplicatedReceiveParameters& Parameters) const;
 };
 
 

@@ -82,27 +82,27 @@ void FSlitherReplicatedPath::CacheChangedPoints(
 
 void FSlitherReplicatedPath::PreReplicatedRemove(
     const TArrayView<int32>& RemovedIndices,
-    const int32 FinalSize)
+    const int32 FinalSize) const
 {
     CacheChangedPoints(RemovedIndices);
 }
 
 void FSlitherReplicatedPath::PostReplicatedAdd(
     const TArrayView<int32>& AddedIndices,
-    const int32 FinalSize)
+    const int32 FinalSize) const
 {
     CacheChangedPoints(AddedIndices);
 }
 
 void FSlitherReplicatedPath::PostReplicatedChange(
     const TArrayView<int32>& ChangedIndices,
-    const int32 FinalSize)
+    const int32 FinalSize) const
 {
     CacheChangedPoints(ChangedIndices);
 }
 
 void FSlitherReplicatedPath::PostReplicatedReceive(
-    const FFastArraySerializer::FPostReplicatedReceiveParameters& Parameters)
+    const FFastArraySerializer::FPostReplicatedReceiveParameters& Parameters) const
 {
     if (USlitherBodyComponent* BodyComponent = OwnerComponent.Get())
     {
