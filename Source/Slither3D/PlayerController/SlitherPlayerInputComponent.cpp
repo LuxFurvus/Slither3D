@@ -224,7 +224,8 @@ void USlitherPlayerInputComponent::UpdateLocalInput(
     USlitherPlayerServerComponent* ServerComponent)
 {
     AActor* OwnerActor = GetOwner();
-    const APlayerController* PlayerController = Cast<APlayerController>(OwnerActor);
+    const APlayerController* PlayerController
+        = Cast<APlayerController>(OwnerActor);
 
     if (!PlayerController || !ServerComponent)
     {
