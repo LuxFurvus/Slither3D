@@ -23,6 +23,8 @@ private:
     static constexpr double MaximumDirectionLength = 1.01;
 
     bool CameraHasTrackedPawn = false;
+    bool BoostRequiresRelease = true;
+    bool LocalWantsBoost = false;
 
     TWeakObjectPtr<ASlitherArena> InputArena;
     TWeakObjectPtr<ASlitherWormPawn> InputPawn;
@@ -70,6 +72,8 @@ private:
 
     void UpdateLocalCamera(
         const float DeltaSeconds);
+
+    bool HasLocalInputFocus() const;
 
     void ResetLocalInput();
 

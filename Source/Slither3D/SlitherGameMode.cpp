@@ -19,6 +19,9 @@
 
 ASlitherGameMode::ASlitherGameMode()
 {
+    PrimaryActorTick.bCanEverTick = true;
+    PrimaryActorTick.bStartWithTickEnabled = false;
+
     GameStateClass
         = ASlitherGameState::StaticClass();
     PlayerStateClass
@@ -67,7 +70,13 @@ ASlitherArena* ASlitherGameMode::InitializeArena()
     UGameplayStatics::GetAllActorsOfClass(ThisWorld, ArenaClass, FoundActors);
 
     const int32 ArenaCount = FoundActors.Num();
-    check(ArenaCount == 1);
+    if (ArenaCount != 1)
+    {
+        UE_LOG(SlitherLog, Error,
+            TEXT("Expected exactly one arena, found %d; simulation is disabled."),
+            ArenaCount);
+        return nullptr;
+    }
 
     AActor* FoundActor = FoundActors[0];
     ASlitherArena* FoundArena = Cast<ASlitherArena>(FoundActor);
@@ -78,12 +87,16 @@ ASlitherArena* ASlitherGameMode::InitializeArena()
     const FQuat ArenaRotation = FoundArena->GetActorQuat();
     const bool RotationIsIdentity
         = ArenaRotation.Equals(FQuat::Identity, TransformTolerance);
-    check(RotationIsIdentity);
 
     const FVector ArenaScale = FoundArena->GetActorScale3D();
     const bool ScaleIsUnit
         = ArenaScale.Equals(FVector::OneVector, TransformTolerance);
-    check(ScaleIsUnit);
+    if (!RotationIsIdentity || !ScaleIsUnit)
+    {
+        UE_LOG(SlitherLog, Error,
+            TEXT("Arena must have identity rotation and unit scale; simulation is disabled."));
+        return nullptr;
+    }
 
     Arena = FoundArena;
 
@@ -94,17 +107,135 @@ void ASlitherGameMode::StartPlay()
 {
     const ASlitherArena* ArenaPointer
         = InitializeArena();
-    check(ArenaPointer);
+
+    const bool ArenaIsReady
+        = static_cast<bool>(ArenaPointer);
 
     Super::StartPlay();
+
+    SetActorTickEnabled(ArenaIsReady);
+}
+
+void ASlitherGameMode::SimulateStep(
+    const double StepSeconds,
+    const double ServerTime)
+{
+    const ASlitherArena* ArenaPointer = GetArena();
+
+    if (!ArenaPointer)
+    {
+        return;
+    }
+
+    ++SimulationFrame;
+
+    for (const TWeakObjectPtr<ASlitherWormPawn>& PawnReference : SpawnSlotPawns)
+    {
+        ASlitherWormPawn* WormPawn = PawnReference.Get();
+
+        if (!WormPawn)
+        {
+            continue;
+        }
+
+        const AController* PawnController = WormPawn->GetController();
+
+        if (!PawnController)
+        {
+            WormPawn->ResetInputState();
+            continue;
+        }
+
+        WormPawn->SimulateMovement(ArenaPointer, StepSeconds, ServerTime);
+    }
+}
+
+void ASlitherGameMode::PublishSnapshots()
+{
+    for (const TWeakObjectPtr<ASlitherWormPawn>& PawnReference : SpawnSlotPawns)
+    {
+        ASlitherWormPawn* WormPawn = PawnReference.Get();
+
+        if (WormPawn)
+        {
+            WormPawn->PublishSnapshot(SimulationFrame, LastSimulationTime);
+        }
+    }
+}
+
+void ASlitherGameMode::Tick(const float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+
+    const bool HasServerAuthority = HasAuthority();
+    const bool DeltaIsFinite = FMath::IsFinite(DeltaSeconds);
+    const ASlitherArena* ArenaPointer = GetArena();
+
+    if (!HasServerAuthority || !ArenaPointer || !DeltaIsFinite || DeltaSeconds <= 0.0f)
+    {
+        return;
+    }
+
+    const bool ArenaIsBeingDestroyed = ArenaPointer->IsActorBeingDestroyed();
+
+    if (ArenaIsBeingDestroyed)
+    {
+        SetActorTickEnabled(false);
+        return;
+    }
+
+    const ASlitherGameState* SlitherGameState = Cast<ASlitherGameState>(GameState);
+
+    if (!SlitherGameState)
+    {
+        return;
+    }
+
+    const double ServerNow = SlitherGameState->GetServerWorldTimeSeconds();
+    constexpr double StepSeconds = FSlitherSettingsNetwork::ServerSimulationInterval;
+    constexpr int32 MaxSubsteps = FSlitherSettingsNetwork::MaxCatchUpSubsteps;
+    constexpr double MaximumDebt = StepSeconds * MaxSubsteps;
+    SimulationAccumulator += DeltaSeconds;
+    PublishAccumulator += DeltaSeconds;
+
+    if (SimulationAccumulator >= MaximumDebt + StepSeconds)
+    {
+        const double Remainder = FMath::Fmod(SimulationAccumulator, StepSeconds);
+        const double DroppedTime = SimulationAccumulator - MaximumDebt - Remainder;
+        SimulationAccumulator = MaximumDebt + Remainder;
+
+        if (LastDebtWarningTime < 0.0 || ServerNow - LastDebtWarningTime >= 1.0)
+        {
+            UE_LOG(SlitherLog, Warning,
+                TEXT("Server simulation discarded %.3f seconds of accumulated time."),
+                DroppedTime);
+            LastDebtWarningTime = ServerNow;
+        }
+    }
+
+    int32 SubstepCount = 0;
+
+    while (SimulationAccumulator >= StepSeconds && SubstepCount < MaxSubsteps)
+    {
+        SimulationAccumulator -= StepSeconds;
+        LastSimulationTime = ServerNow - SimulationAccumulator;
+        SimulateStep(StepSeconds, ServerNow);
+        ++SubstepCount;
+    }
+
+    constexpr double PublishInterval = FSlitherSettingsNetwork::WormStatePublishInterval;
+
+    if (SubstepCount > 0 && PublishAccumulator >= PublishInterval)
+    {
+        PublishAccumulator = FMath::Fmod(PublishAccumulator, PublishInterval);
+        PublishSnapshots();
+    }
 }
 
 ASlitherArena* ASlitherGameMode::GetArena() const
 {
     ASlitherArena* ArenaPointer
         = Arena.Get();
-    check(ArenaPointer);
-
     return ArenaPointer;
 }
 
@@ -117,6 +248,11 @@ TOptional<TPair<FTransform, int32>> ASlitherGameMode::TryGetSpawnTransform()
     check(SpawnPawnCount == SpawnSlotCount);
 
     ASlitherArena* ArenaPointer = InitializeArena();
+
+    if (!ArenaPointer)
+    {
+        return {};
+    }
 
     const FVector ArenaLocation = ArenaPointer->GetActorLocation();
     const double GameplayPlaneZ = ArenaPointer->GetGameplayPlaneZ();
@@ -260,7 +396,7 @@ void ASlitherGameMode::RestartPlayer(AController* NewPlayer)
     }
 
     const uint32 NewLifeId = WormPlayerState->BeginNextLife();
-    WormPawn->InitializeLife(NewLifeId);
+    WormPawn->InitializeLife(NewLifeId, SimulationFrame);
 }
 
 APawn* ASlitherGameMode::SpawnDefaultPawnAtTransform_Implementation(

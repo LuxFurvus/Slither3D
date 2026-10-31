@@ -7,6 +7,7 @@
 
 #include "SlitherWormPawn.generated.h"
 
+class ASlitherArena;
 class USceneComponent;
 class USphereComponent;
 class UStaticMeshComponent;
@@ -23,8 +24,18 @@ private:
 
     FSlitherWormInputState InputState;
 
-    UPROPERTY(Replicated)
+    TArray<FSlitherWormSnapshot> SnapshotBuffer;
+
+    uint32 BufferedLifeId = 0;
+    uint64 LastVisualUpdateFrame = MAX_uint64;
+    float CurrentSpeed = 0.0f;
+    double LastRenderTime = -1.0;
+
+    UPROPERTY(ReplicatedUsing = OnRep_LifeId)
     uint32 LifeId = 0;
+
+    UPROPERTY(ReplicatedUsing = OnRep_LatestSnapshot)
+    FSlitherWormSnapshot LatestSnapshot;
 
     UPROPERTY(VisibleAnywhere, Category = "Worm")
     TObjectPtr<USphereComponent> HeadCollision = nullptr;
@@ -39,7 +50,28 @@ private:
 
     ASlitherWormPawn();
 
+    void ReceiveSnapshot(const FSlitherWormSnapshot& Snapshot);
+
+    void ApplyVisualTransform(
+        const FVector& HeadLocation,
+        const FVector& HeadDirection);
+
+    UFUNCTION()
+    void OnRep_LifeId();
+
+    UFUNCTION()
+    void OnRep_LatestSnapshot();
+
+protected:
+
+    void BeginPlay() override;
+
+    void EndPlay(
+        const EEndPlayReason::Type EndPlayReason) override;
+
 public:
+
+    void Tick(float DeltaSeconds) override;
 
     FVector GetVisualHeadLocation() const;
 
@@ -47,7 +79,9 @@ public:
 
     const FSlitherWormInputState& GetInputState() const;
 
-    void InitializeLife(const uint32 NewLifeId);
+    void InitializeLife(
+        const uint32 NewLifeId,
+        const uint32 InitialSimulationFrame);
 
     void ResetInputState();
 
@@ -57,6 +91,15 @@ public:
         const FVector& AimDirection,
         const bool WantsBoost,
         const double InputTime);
+
+    void SimulateMovement(
+        const ASlitherArena* Arena,
+        double StepSeconds,
+        double ServerTime);
+
+    void PublishSnapshot(uint32 SimulationFrame, double ServerTime);
+
+    void UpdateVisualState();
 
     void GetLifetimeReplicatedProps(
         TArray<FLifetimeProperty>& OutLifetimeProps) const override;

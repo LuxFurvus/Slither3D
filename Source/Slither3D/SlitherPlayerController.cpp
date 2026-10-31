@@ -4,6 +4,9 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/World.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/LocalPlayer.h"
+#include "UnrealClient.h"
 #include "EngineUtils.h"
 #include "InputCoreTypes.h"
 #include "Logging/LogMacros.h"
@@ -275,6 +278,29 @@ void ASlitherPlayerController::UpdateLocalCamera(
     CameraHasTrackedPawn = true;
 }
 
+bool ASlitherPlayerController::HasLocalInputFocus() const
+{
+    const ULocalPlayer* LocalPlayer = GetLocalPlayer();
+
+    if (!LocalPlayer)
+    {
+        return false;
+    }
+
+    const UGameViewportClient* ViewportClient = LocalPlayer->ViewportClient;
+
+    if (!ViewportClient || !ViewportClient->Viewport)
+    {
+        return false;
+    }
+
+    FViewport* Viewport = ViewportClient->Viewport;
+    const bool ViewportHasFocus = Viewport->HasFocus();
+    const bool WindowIsForeground = Viewport->IsForegroundWindow();
+
+    return ViewportHasFocus && WindowIsForeground;
+}
+
 void ASlitherPlayerController::ResetLocalInput()
 {
     InputPawn.Reset();
@@ -282,6 +308,8 @@ void ASlitherPlayerController::ResetLocalInput()
     InputSequence = 0;
     InputSendAccumulator = 0.0;
     LastAimDirection = FVector::ForwardVector;
+    BoostRequiresRelease = true;
+    LocalWantsBoost = false;
 }
 
 ASlitherArena* ASlitherPlayerController::FindInputArena()
@@ -462,7 +490,24 @@ void ASlitherPlayerController::UpdateLocalInput(
         }
     }
 
-    UpdateLocalAim(WormPawn);
+    const bool InputHasFocus = HasLocalInputFocus();
+    const bool MouseIsDown = IsInputKeyDown(EKeys::LeftMouseButton);
+
+    if (!InputHasFocus)
+    {
+        BoostRequiresRelease = true;
+        LocalWantsBoost = false;
+    }
+    else
+    {
+        if (!MouseIsDown)
+        {
+            BoostRequiresRelease = false;
+        }
+
+        LocalWantsBoost = MouseIsDown && !BoostRequiresRelease;
+        UpdateLocalAim(WormPawn);
+    }
 
     constexpr double SendInterval = FSlitherSettingsNetwork::InputSendInterval;
 
@@ -474,8 +519,7 @@ void ASlitherPlayerController::UpdateLocalInput(
     InputSendAccumulator = FMath::Fmod(InputSendAccumulator, SendInterval);
     ++InputSequence;
 
-    const bool WantsBoost = IsInputKeyDown(EKeys::LeftMouseButton);
-    ServerSubmitInput(InputLifeId, InputSequence, LastAimDirection, WantsBoost);
+    ServerSubmitInput(InputLifeId, InputSequence, LastAimDirection, LocalWantsBoost);
 }
 
 bool ASlitherPlayerController::ConsumeInputBudget(const double InputTime)
@@ -508,6 +552,13 @@ bool ASlitherPlayerController::TryNormalizeAimDirection(
     const FVector& AimDirection,
     FVector& NormalizedDirection)
 {
+    const bool DirectionHasInvalidNumbers = AimDirection.ContainsNaN();
+
+    if (DirectionHasInvalidNumbers)
+    {
+        return false;
+    }
+
     if (const double AbsoluteZ
             = FMath::Abs(AimDirection.Z);
         AbsoluteZ > DirectionZTolerance)
@@ -576,14 +627,14 @@ void ASlitherPlayerController::ServerSubmitInput_Implementation(
     const bool PawnIsBeingDestroyed = WormPawn->IsActorBeingDestroyed();
     const uint32 CurrentLifeId = WormPawn->GetLifeId();
 
-    const bool bIsTimeToStop
+    const bool InputMustBeRejected
         = PawnController != this
         || PawnOwner != this
         || PawnIsBeingDestroyed
         || CurrentLifeId == 0
         || LifeId != CurrentLifeId;
 
-    if (bIsTimeToStop)
+    if (InputMustBeRejected)
     {
         return;
     }
@@ -628,6 +679,9 @@ void ASlitherPlayerController::EndPlay(
         }
     }
 
+    InputBudgetTime = -1.0;
+    InputTokens = 0.0;
+
     Super::EndPlay(EndPlayReason);
 }
 
@@ -647,6 +701,19 @@ void ASlitherPlayerController::ReceivedPlayer()
 
 void ASlitherPlayerController::UpdateCameraManager(const float DeltaSeconds)
 {
+    const bool ControllerIsLocal = IsLocalController();
+
+    if (ControllerIsLocal)
+    {
+        APawn* CurrentPawn = GetPawn();
+        ASlitherWormPawn* WormPawn = Cast<ASlitherWormPawn>(CurrentPawn);
+
+        if (WormPawn)
+        {
+            WormPawn->UpdateVisualState();
+        }
+    }
+
     UpdateLocalCamera(DeltaSeconds);
 
     Super::UpdateCameraManager(DeltaSeconds);
