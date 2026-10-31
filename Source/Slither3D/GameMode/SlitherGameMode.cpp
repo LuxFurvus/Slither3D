@@ -7,13 +7,13 @@
 #include "Kismet/GameplayStatics.h"
 #include "Misc/AssertionMacros.h"
 
-#include "SlitherArena.h"
-#include "SlitherGameState.h"
-#include "SlitherPlayerController.h"
-#include "SlitherPlayerState.h"
-#include "SlitherWormPawn.h"
 #include "SlitherWormSimulationComponent.h"
 #include "SlitherWormSpawnComponent.h"
+#include "Slither3D/SlitherArena.h"
+#include "Slither3D/SlitherGameState.h"
+#include "Slither3D/SlitherPlayerController.h"
+#include "Slither3D/SlitherPlayerState.h"
+#include "Slither3D/SlitherWormPawn.h"
 
 
 ASlitherGameMode::ASlitherGameMode()

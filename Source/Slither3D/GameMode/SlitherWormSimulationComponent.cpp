@@ -5,10 +5,10 @@
 #include "Logging/LogMacros.h"
 #include "Misc/AssertionMacros.h"
 
-#include "Slither3D.h"
-#include "SlitherGameState.h"
-#include "SlitherWormPawn.h"
-#include "Settings/SlitherGameSettingsTypes.h"
+#include "Slither3D/Slither3D.h"
+#include "Slither3D/SlitherGameState.h"
+#include "Slither3D/SlitherWormPawn.h"
+#include "Slither3D/Settings/SlitherGameSettingsTypes.h"
 
 
 USlitherWormSimulationComponent::USlitherWormSimulationComponent()
@@ -39,9 +39,9 @@ void USlitherWormSimulationComponent::SimulateStep(
             continue;
         }
 
-        const AController* PawnController = WormPawn->GetController();
-
-        if (!PawnController)
+        if (const AController* PawnController
+                = WormPawn->GetController();
+            !PawnController)
         {
             WormPawn->ResetInputState();
             continue;

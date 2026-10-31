@@ -6,9 +6,9 @@
 #include "GameFramework/Controller.h"
 #include "Misc/AssertionMacros.h"
 
-#include "SlitherArena.h"
-#include "SlitherWormPawn.h"
-#include "Settings/SlitherGameSettingsTypes.h"
+#include "Slither3D/SlitherArena.h"
+#include "Slither3D/SlitherWormPawn.h"
+#include "Slither3D/Settings/SlitherGameSettingsTypes.h"
 
 
 USlitherWormSpawnComponent::USlitherWormSpawnComponent()
