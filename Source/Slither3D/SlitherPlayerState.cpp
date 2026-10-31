@@ -14,11 +14,49 @@ int32 ASlitherPlayerState::GetMass() const
     return Mass;
 }
 
+bool ASlitherPlayerState::IsAlive() const
+{
+    return Alive;
+}
+
+int32 ASlitherPlayerState::GetKills() const
+{
+    return Kills;
+}
+
+bool ASlitherPlayerState::TryEndLife(const uint32 ExpectedLifeId)
+{
+    const bool HasServerAuthority = HasAuthority();
+
+    if (!HasServerAuthority || !Alive || ExpectedLifeId == 0
+        || LifeId != ExpectedLifeId)
+    {
+        return false;
+    }
+
+    Alive = false;
+    ForceNetUpdate();
+    return true;
+}
+
+void ASlitherPlayerState::AddKill()
+{
+    const bool HasServerAuthority = HasAuthority();
+
+    if (!HasServerAuthority || LifeId == 0 || Kills == MAX_int32)
+    {
+        return;
+    }
+
+    ++Kills;
+    ForceNetUpdate();
+}
+
 int32 ASlitherPlayerState::AddMass(const int32 Nutrition)
 {
     const bool HasServerAuthority = HasAuthority();
 
-    if (!HasServerAuthority || Nutrition <= 0)
+    if (!HasServerAuthority || !Alive || Nutrition <= 0)
     {
         return 0;
     }
@@ -42,6 +80,8 @@ void ASlitherPlayerState::GetLifetimeReplicatedProps(
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
     DOREPLIFETIME(ASlitherPlayerState, Mass);
+    DOREPLIFETIME(ASlitherPlayerState, Alive);
+    DOREPLIFETIME(ASlitherPlayerState, Kills);
 }
 
 uint32 ASlitherPlayerState::BeginNextLife()
@@ -54,6 +94,8 @@ uint32 ASlitherPlayerState::BeginNextLife()
     }
 
     Mass = FSlitherSettingsGrowth::InitialMass;
+    Alive = true;
+    Kills = 0;
     ForceNetUpdate();
     ++LifeId;
 

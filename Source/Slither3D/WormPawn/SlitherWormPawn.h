@@ -71,6 +71,8 @@ public:
 
     uint32 GetLifeId() const;
 
+    bool HasActiveLife() const;
+
     USlitherBodyComponent* GetBodyComponent() const;
 
     const FSlitherWormInputState& GetInputState() const;
@@ -91,7 +93,8 @@ public:
     void SimulateMovement(
         const ASlitherArena* Arena,
         double StepSeconds,
-        double ServerTime) const;
+        double ServerTime,
+        FSlitherWormMovementResult& OutResult) const;
 
     void PublishSnapshot(
         const uint32 SimulationFrame,

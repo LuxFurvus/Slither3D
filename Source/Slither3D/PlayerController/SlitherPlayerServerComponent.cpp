@@ -133,12 +133,14 @@ void USlitherPlayerServerComponent::ServerSubmitInput_Implementation(
     const AController* PawnController = WormPawn->GetController();
     const AActor* PawnOwner = WormPawn->GetOwner();
     const bool PawnIsBeingDestroyed = WormPawn->IsActorBeingDestroyed();
+    const bool LifeActive = WormPawn->HasActiveLife();
     const uint32 CurrentLifeId = WormPawn->GetLifeId();
 
     const bool InputMustBeRejected
         = PawnController != PlayerController
         || PawnOwner != PlayerController
         || PawnIsBeingDestroyed
+        || !LifeActive
         || CurrentLifeId == 0
         || LifeId != CurrentLifeId;
 

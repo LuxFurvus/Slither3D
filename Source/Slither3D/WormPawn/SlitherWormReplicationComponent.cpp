@@ -32,8 +32,10 @@ void USlitherWormReplicationComponent::PublishSnapshot(
     ASlitherWormPawn* WormPawn = GetWormPawn();
     const uint32 LifeId = WormPawn->GetLifeId();
 
+    const bool LifeActive = WormPawn->HasActiveLife();
+
     if (const bool HasServerAuthority = WormPawn->HasAuthority();
-        !HasServerAuthority || LifeId == 0)
+        !HasServerAuthority || !LifeActive || LifeId == 0)
     {
         return;
     }

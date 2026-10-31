@@ -9,6 +9,7 @@
 
 class ASlitherArena;
 class ASlitherFood;
+struct FSlitherWormDeathRecord;
 
 
 UCLASS()
@@ -20,9 +21,13 @@ private:
 
     TMap<uint64, TWeakObjectPtr<ASlitherFood>> Foods;
     TSet<uint64> NaturalFoodIds;
+    TArray<uint64> DeathFoodIdsInCreationOrder;
+    TArray<FSlitherPendingDeathFood> PendingDeathFood;
+    double LastDeathFoodWarningTime = -1.0;
     uint64 NextFoodId = 1;
     bool EndingPlay = false;
     int32 LastLoggedNaturalCount = INDEX_NONE;
+    int32 LastLoggedDeathCount = INDEX_NONE;
     int32 LastLoggedTotalCount = INDEX_NONE;
 
     UPROPERTY(EditDefaultsOnly, Category = "Food")
@@ -46,6 +51,8 @@ private:
 
     void LogCounts();
 
+    void EnforceDeathFoodLimit();
+
     static int32 ChooseNaturalNutrition();
 
     static bool CanPlaceFood(
@@ -53,13 +60,6 @@ private:
         const FVector2D& Center,
         const double Radius,
         const TArray<TWeakObjectPtr<ASlitherWormPawn>>& WormPawns);
-
-    static bool TryFindFoodContact(
-        const FVector& PreviousHeadLocation,
-        const FVector& CurrentHeadLocation,
-        const FVector& FoodLocation,
-        const double Radius,
-        double& OutContactAlpha);
 
     static bool CompareContacts(
         const FSlitherFoodContact& First,
@@ -82,7 +82,15 @@ public:
         const FVector& Location,
         const bool NaturalFood);
 
-    void CollectFood(const TArray<FSlitherWormStepState>& StepStates);
+    void GatherCollisionEntries(TArray<FSlitherFoodCollisionEntry>& OutEntries);
+
+    void CollectFood(TArray<FSlitherFoodContact>& Contacts);
+
+    void QueueDeathFood(
+        const ASlitherArena* Arena,
+        const FSlitherWormDeathRecord& Death);
+
+    void SpawnPendingDeathFood();
 
     void ReplenishNaturalFood(
         const ASlitherArena* Arena,
@@ -91,4 +99,6 @@ public:
     int32 GetNaturalFoodCount() const;
 
     int32 GetTotalFoodCount() const;
+
+    int32 GetDeathFoodCount() const;
 };

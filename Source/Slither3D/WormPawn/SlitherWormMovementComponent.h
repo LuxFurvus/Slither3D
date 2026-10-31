@@ -51,5 +51,6 @@ public:
     void SimulateMovement(
         const ASlitherArena* Arena,
         const double StepSeconds,
-        const double ServerTime);
+        const double ServerTime,
+        FSlitherWormMovementResult& OutResult);
 };

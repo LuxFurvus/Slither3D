@@ -3,6 +3,9 @@
 
 #include "SlitherFoodManagerComponent.h"
 #include "SlitherFoodTypes.h"
+#include "SlitherWormCollisionComponent.h"
+#include "SlitherWormSpawnComponent.h"
+#include "GameFramework/Controller.h"
 #include "Slither3D/SlitherPlayerState.h"
 #include "Slither3D/WormPawn/SlitherBodyComponent.h"
 
@@ -22,21 +25,164 @@ USlitherWormSimulationComponent::USlitherWormSimulationComponent()
     PrimaryComponentTick.bStartWithTickEnabled = false;
 }
 
+bool USlitherWormSimulationComponent::CanUseStepState(
+    const FSlitherWormStepState& State)
+{
+    const ASlitherWormPawn* WormPawn = State.WormPawn.Get();
+    const ASlitherPlayerState* PlayerState = State.PlayerState.Get();
+
+    if (!WormPawn || !PlayerState)
+    {
+        return false;
+    }
+
+    const bool LifeActive = WormPawn->HasActiveLife();
+    const uint32 LifeId = WormPawn->GetLifeId();
+    const ASlitherPlayerState* CurrentPlayerState =
+        WormPawn->GetPlayerState<ASlitherPlayerState>();
+    const AController* Controller = WormPawn->GetController();
+
+    if (!LifeActive || LifeId != State.LifeId
+        || CurrentPlayerState != PlayerState || !Controller)
+    {
+        return false;
+    }
+
+    const APawn* ControlledPawn = Controller->GetPawn();
+    return ControlledPawn == WormPawn;
+}
+
+void USlitherWormSimulationComponent::ApplyDeaths(
+    const ASlitherArena* Arena,
+    USlitherFoodManagerComponent* FoodManager,
+    USlitherWormSpawnComponent* SpawnManager)
+{
+    AcceptedDeaths.Reset();
+
+    // Complete every accepted life before awarding kills or removing any Pawn.
+    for (const FSlitherWormDeathRecord& Death : DeathRecords)
+    {
+        ASlitherWormPawn* WormPawn = Death.WormPawn.Get();
+        ASlitherPlayerState* PlayerState = Death.PlayerState.Get();
+
+        if (!WormPawn || !PlayerState)
+        {
+            continue;
+        }
+
+        const bool LifeActive = WormPawn->HasActiveLife();
+        const uint32 LifeId = WormPawn->GetLifeId();
+        const ASlitherPlayerState* CurrentPlayerState =
+            WormPawn->GetPlayerState<ASlitherPlayerState>();
+
+        if (!LifeActive || LifeId != Death.LifeId || CurrentPlayerState != PlayerState)
+        {
+            continue;
+        }
+
+        const bool LifeEnded = PlayerState->TryEndLife(Death.LifeId);
+
+        if (LifeEnded)
+        {
+            AcceptedDeaths.Add(Death);
+        }
+    }
+
+    for (FSlitherWormDeathRecord& Death : AcceptedDeaths)
+    {
+        ASlitherPlayerState* Killer = Death.KillerPlayerState.Get();
+        const ASlitherPlayerState* Victim = Death.PlayerState.Get();
+
+        if (Death.Reason != ESlitherDeathReason::Body || !Killer || Killer == Victim)
+        {
+            Death.KillerPlayerId = INDEX_NONE;
+            continue;
+        }
+
+        const bool BeingDestroyed = Killer->IsActorBeingDestroyed();
+        const bool Authority = Killer->HasAuthority();
+        const uint32 LifeId = Killer->GetLifeId();
+
+        if (!Authority || BeingDestroyed || LifeId != Death.KillerLifeId)
+        {
+            Death.KillerPlayerId = INDEX_NONE;
+            continue;
+        }
+
+        Killer->AddKill();
+    }
+
+    for (const FSlitherWormDeathRecord& Death : AcceptedDeaths)
+    {
+        FoodManager->QueueDeathFood(Arena, Death);
+
+#if !UE_BUILD_SHIPPING
+        if (LogDeaths)
+        {
+            const TCHAR* ReasonName = TEXT("Wall");
+
+            if (Death.Reason == ESlitherDeathReason::Head)
+            {
+                ReasonName = TEXT("Head");
+            }
+            else if (Death.Reason == ESlitherDeathReason::Body)
+            {
+                ReasonName = TEXT("Body");
+            }
+
+            const int32 DropMass = FMath::FloorToInt(
+                Death.Mass * FSlitherSettingsFood::DeathFoodMassFraction);
+            UE_LOG(SlitherLog, Log,
+                TEXT("Death Frame=%u Player=%d Life=%u Reason=%s Alpha=%.9f Killer=%d DropMass=%d"),
+                SimulationFrame, Death.PlayerId, Death.LifeId, ReasonName,
+                Death.ContactAlpha, Death.KillerPlayerId, DropMass);
+        }
+#endif
+    }
+
+    for (const FSlitherWormDeathRecord& Death : AcceptedDeaths)
+    {
+        ASlitherWormPawn* WormPawn = Death.WormPawn.Get();
+
+        if (!WormPawn)
+        {
+            continue;
+        }
+
+        WormPawn->ResetInputState();
+        SpawnManager->UnregisterSpawnSlotPawn(WormPawn);
+        AController* Controller = WormPawn->GetController();
+
+        if (Controller)
+        {
+            const APawn* ControlledPawn = Controller->GetPawn();
+
+            if (ControlledPawn == WormPawn)
+            {
+                Controller->UnPossess();
+            }
+        }
+
+        WormPawn->Destroy();
+    }
+}
+
 void USlitherWormSimulationComponent::SimulateStep(
     const ASlitherArena* Arena,
     const TArray<TWeakObjectPtr<ASlitherWormPawn>>& WormPawns,
     const double StepSeconds,
     const double ServerTime,
-    USlitherFoodManagerComponent* FoodManager)
+    USlitherFoodManagerComponent* FoodManager,
+    USlitherWormCollisionComponent* CollisionManager,
+    USlitherWormSpawnComponent* SpawnManager)
 {
-    if (!Arena)
+    if (!Arena || !FoodManager || !CollisionManager || !SpawnManager)
     {
         return;
     }
 
     ++SimulationFrame;
-
-    TArray<FSlitherWormStepState> StepStates;
+    StepStates.Reset();
 
     for (const TWeakObjectPtr<ASlitherWormPawn>& PawnReference : WormPawns)
     {
@@ -47,99 +193,103 @@ void USlitherWormSimulationComponent::SimulateStep(
             continue;
         }
 
-        const bool BeingDestroyed = WormPawn->IsActorBeingDestroyed();
-        const uint32 LifeId = WormPawn->GetLifeId();
+        FSlitherWormStepState State;
+        State.WormPawn = WormPawn;
+        State.PlayerState = WormPawn->GetPlayerState<ASlitherPlayerState>();
+        State.LifeId = WormPawn->GetLifeId();
+        const bool CanUse = CanUseStepState(State);
 
-        if (BeingDestroyed || LifeId == 0)
-        {
-            continue;
-        }
-
-        const AController* PawnController = WormPawn->GetController();
-
-        if (!PawnController)
+        if (!CanUse)
         {
             WormPawn->ResetInputState();
             continue;
         }
 
-        ASlitherPlayerState* PlayerState =
-            WormPawn->GetPlayerState<ASlitherPlayerState>();
+        const ASlitherPlayerState* PlayerState = State.PlayerState.Get();
+        State.PlayerId = PlayerState->GetPlayerId();
+        State.Mass = PlayerState->GetMass();
+        State.PreviousHeadLocation = WormPawn->GetActorLocation();
+        const USlitherBodyComponent* Body = WormPawn->GetBodyComponent();
 
-        if (!PlayerState)
+        if (Body)
         {
-            continue;
+            State.PreviousSegmentLocations = Body->GetServerSegmentLocations();
         }
 
-        const uint32 PlayerLifeId = PlayerState->GetLifeId();
-        const bool PlayerBeingDestroyed = PlayerState->IsActorBeingDestroyed();
-
-        if (PlayerBeingDestroyed || PlayerLifeId != LifeId)
-        {
-            continue;
-        }
-
-        FSlitherWormStepState StepState;
-        StepState.WormPawn = WormPawn;
-        StepState.PlayerState = PlayerState;
-        StepState.LifeId = LifeId;
-        StepState.PlayerId = PlayerState->GetPlayerId();
-        StepState.PreviousHeadLocation = WormPawn->GetActorLocation();
-        StepStates.Add(StepState);
+        StepStates.Add(State);
     }
 
-    for (FSlitherWormStepState& StepState : StepStates)
+    for (FSlitherWormStepState& State : StepStates)
     {
-        ASlitherWormPawn* WormPawn = StepState.WormPawn.Get();
+        const bool CanUse = CanUseStepState(State);
 
-        if (!WormPawn)
+        if (!CanUse)
         {
             continue;
         }
 
-        WormPawn->SimulateMovement(Arena, StepSeconds, ServerTime);
-        StepState.CurrentHeadLocation = WormPawn->GetActorLocation();
-        const FVector Movement =
-            StepState.CurrentHeadLocation - StepState.PreviousHeadLocation;
-        StepState.MovedDistance = Movement.Size2D();
+        ASlitherWormPawn* WormPawn = State.WormPawn.Get();
+        WormPawn->SimulateMovement(Arena, StepSeconds, ServerTime, State.MovementResult);
+        State.CurrentHeadLocation = State.MovementResult.CurrentHeadLocation;
+        const FVector Movement = State.CurrentHeadLocation - State.PreviousHeadLocation;
+        State.MovedDistance = Movement.Size2D();
     }
 
-    if (FoodManager)
+    int32 StateIndex = 0;
+    int32 StateCount = StepStates.Num();
+
+    while (StateIndex < StateCount)
     {
-        FoodManager->CollectFood(StepStates);
+        FSlitherWormStepState& State = StepStates[StateIndex];
+        const bool CanUse = CanUseStepState(State);
+
+        if (!CanUse)
+        {
+            StepStates.RemoveAt(StateIndex, 1, EAllowShrinking::No);
+            --StateCount;
+            continue;
+        }
+
+        ASlitherWormPawn* WormPawn = State.WormPawn.Get();
+        USlitherBodyComponent* Body = WormPawn->GetBodyComponent();
+
+        if (Body)
+        {
+            Body->RefreshServerSegments();
+            State.CurrentSegmentLocations = Body->GetServerSegmentLocations();
+        }
+
+        ++StateIndex;
     }
 
-    for (const FSlitherWormStepState& StepState : StepStates)
+    FoodManager->GatherCollisionEntries(FoodEntries);
+    CollisionManager->BuildCollisionGrid(StepStates, FoodEntries);
+    CollisionManager->FindContacts(StepStates, FoodEntries, FoodContacts, DeathRecords);
+    ApplyDeaths(Arena, FoodManager, SpawnManager);
+    FoodManager->SpawnPendingDeathFood();
+    FoodManager->CollectFood(FoodContacts);
+
+    for (const FSlitherWormStepState& State : StepStates)
     {
-        ASlitherWormPawn* WormPawn = StepState.WormPawn.Get();
-        const ASlitherPlayerState* PlayerState = StepState.PlayerState.Get();
+        const bool CanUse = CanUseStepState(State);
 
-        if (!WormPawn || !PlayerState)
+        if (!CanUse)
         {
             continue;
         }
 
-        const bool BeingDestroyed = WormPawn->IsActorBeingDestroyed();
-        const uint32 LifeId = WormPawn->GetLifeId();
+        ASlitherWormPawn* WormPawn = State.WormPawn.Get();
+        const ASlitherPlayerState* PlayerState = State.PlayerState.Get();
+        USlitherBodyComponent* Body = WormPawn->GetBodyComponent();
 
-        if (BeingDestroyed || LifeId != StepState.LifeId)
-        {
-            continue;
-        }
-
-        USlitherBodyComponent* BodyComponent = WormPawn->GetBodyComponent();
-
-        if (BodyComponent)
+        if (Body)
         {
             const int32 Mass = PlayerState->GetMass();
-            BodyComponent->ApplyGrowth(Mass, StepState.MovedDistance);
+            Body->ApplyGrowth(Mass, State.MovedDistance);
         }
     }
 
-    if (FoodManager)
-    {
-        FoodManager->ReplenishNaturalFood(Arena, WormPawns);
-    }
+    FoodManager->ReplenishNaturalFood(Arena, WormPawns);
 }
 
 void USlitherWormSimulationComponent::PublishSnapshots(
@@ -149,7 +299,12 @@ void USlitherWormSimulationComponent::PublishSnapshots(
     {
         if (ASlitherWormPawn* WormPawn = PawnReference.Get())
         {
-            WormPawn->PublishSnapshot(SimulationFrame, LastSimulationTime);
+            const bool LifeActive = WormPawn->HasActiveLife();
+
+            if (LifeActive)
+            {
+                WormPawn->PublishSnapshot(SimulationFrame, LastSimulationTime);
+            }
         }
     }
 }
@@ -158,9 +313,21 @@ void USlitherWormSimulationComponent::UpdateSimulation(
     const float DeltaSeconds,
     const ASlitherArena* Arena,
     const TArray<TWeakObjectPtr<ASlitherWormPawn>>& WormPawns,
-    USlitherFoodManagerComponent* FoodManager)
+    USlitherFoodManagerComponent* FoodManager,
+    USlitherWormCollisionComponent* CollisionManager,
+    USlitherWormSpawnComponent* SpawnManager)
 {
-    if (!Arena || DeltaSeconds <= 0.0f)
+    const AActor* OwnerActor = GetOwner();
+
+    if (!OwnerActor)
+    {
+        return;
+    }
+
+    const bool Authority = OwnerActor->HasAuthority();
+
+    if (!Authority || !Arena || !FoodManager || !CollisionManager
+        || !SpawnManager || DeltaSeconds <= 0.0f)
     {
         return;
     }
@@ -204,7 +371,9 @@ void USlitherWormSimulationComponent::UpdateSimulation(
     {
         SimulationAccumulator -= StepSeconds;
         LastSimulationTime = ServerNow - SimulationAccumulator;
-        SimulateStep(Arena, WormPawns, StepSeconds, ServerNow, FoodManager);
+        SimulateStep(
+            Arena, WormPawns, StepSeconds, ServerNow,
+            FoodManager, CollisionManager, SpawnManager);
         ++SubstepCount;
     }
 

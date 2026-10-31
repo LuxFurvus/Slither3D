@@ -164,6 +164,21 @@ void USlitherBodyComponent::RecordHeadMovement(
     }
 }
 
+void USlitherBodyComponent::RefreshServerSegments()
+{
+    const ASlitherWormPawn* WormPawn = GetWormPawn();
+    const bool HasServerAuthority = WormPawn->HasAuthority();
+    const bool LifeActive = WormPawn->HasActiveLife();
+    const uint32 LifeId = WormPawn->GetLifeId();
+
+    if (!HasServerAuthority || !LifeActive || ActiveLifeId != LifeId)
+    {
+        return;
+    }
+
+    UpdateServerSegments();
+}
+
 void USlitherBodyComponent::ApplyGrowth(
     const int32 Mass,
     const double MovedDistance)

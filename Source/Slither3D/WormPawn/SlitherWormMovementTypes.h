@@ -42,6 +42,18 @@ public:
 };
 
 
+struct FSlitherWormMovementResult
+{
+public:
+
+    FVector PreviousHeadLocation = FVector::ZeroVector;
+    FVector IntendedHeadLocation = FVector::ZeroVector;
+    FVector CurrentHeadLocation = FVector::ZeroVector;
+    bool HitWall = false;
+    double WallContactAlpha = 1.0;
+};
+
+
 struct FSlitherWormInputState
 {
 public:

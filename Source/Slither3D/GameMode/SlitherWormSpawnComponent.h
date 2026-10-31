@@ -40,5 +40,7 @@ public:
         int32 SpawnSlotIndex,
         ASlitherWormPawn* WormPawn);
 
+    void UnregisterSpawnSlotPawn(const ASlitherWormPawn* WormPawn);
+
     const TArray<TWeakObjectPtr<ASlitherWormPawn>>& GetSpawnSlotPawns() const;
 };

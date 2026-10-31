@@ -9,6 +9,7 @@
 
 #include "SlitherFoodManagerComponent.h"
 #include "SlitherWormSimulationComponent.h"
+#include "SlitherWormCollisionComponent.h"
 #include "SlitherWormSpawnComponent.h"
 #include "Slither3D/SlitherArena.h"
 #include "Slither3D/SlitherGameState.h"
@@ -41,6 +42,9 @@ ASlitherGameMode::ASlitherGameMode()
 
     FoodManagerComponent = CreateDefaultSubobject<USlitherFoodManagerComponent>(
         TEXT("FoodManagerComponent"));
+
+    WormCollisionComponent = CreateDefaultSubobject<USlitherWormCollisionComponent>(
+        TEXT("WormCollisionComponent"));
 }
 
 ASlitherArena* ASlitherGameMode::GetSingletonArena() const
@@ -143,7 +147,8 @@ void ASlitherGameMode::Tick(const float DeltaSeconds)
     const TArray<TWeakObjectPtr<ASlitherWormPawn>>& WormPawns
         = WormSpawnComponent->GetSpawnSlotPawns();
     WormSimulationComponent->UpdateSimulation(
-        DeltaSeconds, ArenaActor, WormPawns, FoodManagerComponent);
+        DeltaSeconds, ArenaActor, WormPawns, FoodManagerComponent,
+        WormCollisionComponent, WormSpawnComponent);
 }
 
 TOptional<TPair<FTransform, int32>> ASlitherGameMode::TryGetSpawnTransform()

@@ -11,6 +11,7 @@
 #include "UObject/ConstructorHelpers.h"
 
 #include "SlitherBodyComponent.h"
+#include "Slither3D/SlitherPlayerState.h"
 #include "SlitherWormMovementComponent.h"
 #include "SlitherWormReplicationComponent.h"
 #include "SlitherWormVisualComponent.h"
@@ -123,6 +124,24 @@ uint32 ASlitherWormPawn::GetLifeId() const
     return LifeId;
 }
 
+bool ASlitherWormPawn::HasActiveLife() const
+{
+    const ASlitherPlayerState* SlitherPlayerState
+        = GetPlayerState<ASlitherPlayerState>();
+
+    if (!SlitherPlayerState || LifeId == 0)
+    {
+        return false;
+    }
+
+    const bool PawnBeingDestroyed = IsActorBeingDestroyed();
+    const bool PlayerBeingDestroyed = SlitherPlayerState->IsActorBeingDestroyed();
+    const uint32 PlayerLifeId = SlitherPlayerState->GetLifeId();
+    const bool Alive = SlitherPlayerState->IsAlive();
+    return !PawnBeingDestroyed && !PlayerBeingDestroyed
+        && Alive && PlayerLifeId == LifeId;
+}
+
 USlitherBodyComponent* ASlitherWormPawn::GetBodyComponent() const
 {
     USlitherBodyComponent* BodyComponent = WormBodyComponent.Get();
@@ -184,8 +203,11 @@ bool ASlitherWormPawn::SubmitInput(
 void ASlitherWormPawn::SimulateMovement(
     const ASlitherArena* Arena,
     const double StepSeconds,
-    const double ServerTime) const
+    const double ServerTime,
+    FSlitherWormMovementResult& OutResult) const
 {
+    const FSlitherWormMovementResult InitialResult;
+    OutResult = InitialResult;
     const bool HasServerAuthority = HasAuthority();
 
     if (!HasServerAuthority)
@@ -195,8 +217,9 @@ void ASlitherWormPawn::SimulateMovement(
 
     const FVector PreviousHeadLocation = GetActorLocation();
     WormMovementComponent->SimulateMovement(
-        Arena, StepSeconds, ServerTime);
+        Arena, StepSeconds, ServerTime, OutResult);
     const FVector CurrentHeadLocation = GetActorLocation();
+    OutResult.CurrentHeadLocation = CurrentHeadLocation;
     WormBodyComponent->RecordHeadMovement(
         PreviousHeadLocation, CurrentHeadLocation);
 }

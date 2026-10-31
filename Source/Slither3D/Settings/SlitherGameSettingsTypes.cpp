@@ -3,6 +3,19 @@
 
 #include "SlitherSettingsValidation.h"
 
+static_assert(
+    FSlitherSettingsCollision::CellSize > 0.0,
+    "Collision cell size must be positive.");
+
+static_assert(
+    FSlitherSettingsCollision::ContactTimeTolerance > 0.0
+        && FSlitherSettingsCollision::ContactTimeTolerance < 1.0,
+    "Collision contact time tolerance must be between zero and one.");
+
+static_assert(
+    FSlitherSettingsFood::PreferredDeathFoodNutrition > 0,
+    "Preferred death food nutrition must be positive.");
+
 
 static_assert(
     FSlitherSettingsFood::MaxNaturalFoodSpawnsPerSubstep > 0,

@@ -160,8 +160,9 @@ bool ASlitherFood::TryConsumeBy(
         = PlayerState->IsActorBeingDestroyed();
     const bool PlayerStateHasAuthority
         = PlayerState->HasAuthority();
+    const bool PlayerAlive = PlayerState->IsAlive();
 
-    if (PlayerStateBeingDestroyed || !PlayerStateHasAuthority)
+    if (PlayerStateBeingDestroyed || !PlayerStateHasAuthority || !PlayerAlive)
     {
         return false;
     }

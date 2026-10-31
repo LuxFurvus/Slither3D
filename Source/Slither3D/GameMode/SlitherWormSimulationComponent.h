@@ -3,11 +3,15 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "SlitherFoodTypes.h"
+#include "SlitherWormSimulationTypes.h"
 
 #include "SlitherWormSimulationComponent.generated.h"
 
 class ASlitherArena;
 class USlitherFoodManagerComponent;
+class USlitherWormCollisionComponent;
+class USlitherWormSpawnComponent;
 class ASlitherWormPawn;
 
 
@@ -18,12 +22,21 @@ class USlitherWormSimulationComponent : public UActorComponent
 
 private:
 
+    TArray<FSlitherWormStepState> StepStates;
+    TArray<FSlitherFoodCollisionEntry> FoodEntries;
+    TArray<FSlitherFoodContact> FoodContacts;
+    TArray<FSlitherWormDeathRecord> DeathRecords;
+    TArray<FSlitherWormDeathRecord> AcceptedDeaths;
+
     uint32 SimulationFrame = 0;
 
     double SimulationAccumulator = 0.0;
     double PublishAccumulator = 0.0;
     double LastSimulationTime = 0.0;
     double LastDebtWarningTime = -1.0;
+
+    UPROPERTY(EditAnywhere, Category = "Simulation|Debug")
+    bool LogDeaths = false;
 
 private:
 
@@ -32,7 +45,16 @@ private:
         const TArray<TWeakObjectPtr<ASlitherWormPawn>>& WormPawns,
         double StepSeconds,
         double ServerTime,
-        USlitherFoodManagerComponent* FoodManager);
+        USlitherFoodManagerComponent* FoodManager,
+        USlitherWormCollisionComponent* CollisionManager,
+        USlitherWormSpawnComponent* SpawnManager);
+
+    static bool CanUseStepState(const FSlitherWormStepState& State);
+
+    void ApplyDeaths(
+        const ASlitherArena* Arena,
+        USlitherFoodManagerComponent* FoodManager,
+        USlitherWormSpawnComponent* SpawnManager);
 
     void PublishSnapshots(
         const TArray<TWeakObjectPtr<ASlitherWormPawn>>& WormPawns) const;
@@ -45,7 +67,9 @@ public:
         const float DeltaSeconds,
         const ASlitherArena* Arena,
         const TArray<TWeakObjectPtr<ASlitherWormPawn>>& WormPawns,
-        USlitherFoodManagerComponent* FoodManager);
+        USlitherFoodManagerComponent* FoodManager,
+        USlitherWormCollisionComponent* CollisionManager,
+        USlitherWormSpawnComponent* SpawnManager);
 
     uint32 GetSimulationFrame() const;
 };

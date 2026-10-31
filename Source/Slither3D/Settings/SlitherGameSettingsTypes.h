@@ -54,6 +54,16 @@ public:
     static constexpr int32 MaxSnapshotCount = 32;
 };
 
+struct FSlitherSettingsCollision
+{
+public:
+
+    static constexpr double CellSize = 200.0;
+
+    static constexpr double ContactTimeTolerance = 0.000001;
+};
+
+
 struct FSlitherSettingsMovement
 {
 public:
@@ -133,6 +143,8 @@ public:
         {.Nutrition = 25, .SpawnProbability = 0.10f, .Radius = 18.0f, .FoodColor = RedColor},
         {.Nutrition = 50, .SpawnProbability = 0.05f, .Radius = 24.0f, .FoodColor = GoldColor}
     };
+
+    static constexpr int32 PreferredDeathFoodNutrition = 10;
 
     static constexpr float DeathFoodMassFraction = 0.5f;
 

@@ -66,7 +66,9 @@ bool USlitherWormMovementComponent::SubmitInput(
     const bool HasServerAuthority = WormPawn->HasAuthority();
     const uint32 LifeId = WormPawn->GetLifeId();
 
-    if (!HasServerAuthority || LifeId == 0 || InputLifeId != LifeId)
+    const bool LifeActive = WormPawn->HasActiveLife();
+
+    if (!HasServerAuthority || !LifeActive || LifeId == 0 || InputLifeId != LifeId)
     {
         return false;
     }
@@ -94,17 +96,22 @@ bool USlitherWormMovementComponent::SubmitInput(
 void USlitherWormMovementComponent::SimulateMovement(
     const ASlitherArena* Arena,
     const double StepSeconds,
-    const double ServerTime)
+    const double ServerTime,
+    FSlitherWormMovementResult& OutResult)
 {
+    const FSlitherWormMovementResult InitialResult;
+    OutResult = InitialResult;
     ASlitherWormPawn* WormPawn = GetWormPawn();
     const bool HasServerAuthority = WormPawn->HasAuthority();
     const uint32 LifeId = WormPawn->GetLifeId();
 
+    const bool LifeActive = WormPawn->HasActiveLife();
     const bool CanSimulateMovement
         = HasServerAuthority
+        && LifeActive
         && Arena
         && LifeId != 0
-        && StepSeconds >= 0.0;
+        && StepSeconds > 0.0;
 
     if (!CanSimulateMovement)
     {
@@ -149,6 +156,19 @@ void USlitherWormMovementComponent::SimulateMovement(
     const double MinimumY = Bounds.Min.Y + HeadRadius;
     const double MaximumY = Bounds.Max.Y - HeadRadius;
     double MoveFraction = 1.0;
+    const FVector IntendedLocation = OldLocation + MoveDelta;
+    OutResult.PreviousHeadLocation = OldLocation;
+    OutResult.IntendedHeadLocation = IntendedLocation;
+    OutResult.HitWall = OldLocation.X <= MinimumX || OldLocation.X >= MaximumX
+        || OldLocation.Y <= MinimumY || OldLocation.Y >= MaximumY
+        || IntendedLocation.X <= MinimumX || IntendedLocation.X >= MaximumX
+        || IntendedLocation.Y <= MinimumY || IntendedLocation.Y >= MaximumY;
+
+    if (OldLocation.X <= MinimumX || OldLocation.X >= MaximumX
+        || OldLocation.Y <= MinimumY || OldLocation.Y >= MaximumY)
+    {
+        MoveFraction = 0.0;
+    }
 
     if (MoveDelta.X > 0.0)
     {
@@ -178,6 +198,8 @@ void USlitherWormMovementComponent::SimulateMovement(
     NewLocation.X = FMath::Clamp(NewLocation.X, MinimumX, MaximumX);
     NewLocation.Y = FMath::Clamp(NewLocation.Y, MinimumY, MaximumY);
     NewLocation.Z = Arena->GetWormHeadPlaneZ();
+    OutResult.CurrentHeadLocation = NewLocation;
+    OutResult.WallContactAlpha = MoveFraction;
     const double AppliedDistance = AppliedDelta.Size();
     CurrentSpeed = static_cast<float>(AppliedDistance / StepSeconds);
 

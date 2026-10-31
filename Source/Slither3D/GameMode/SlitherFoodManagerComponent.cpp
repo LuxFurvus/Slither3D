@@ -1,5 +1,6 @@
 
 #include "SlitherFoodManagerComponent.h"
+#include "SlitherWormSimulationTypes.h"
 
 #include "Engine/World.h"
 #include "Misc/AssertionMacros.h"
@@ -67,6 +68,12 @@ void USlitherFoodManagerComponent::RegisterFood(
     {
         NaturalFoodIds.Add(FoodId);
     }
+    else
+    {
+        DeathFoodIdsInCreationOrder.Add(FoodId);
+        Food->SetLifeSpan(FSlitherSettingsFood::DeathFoodLifetime);
+        EnforceDeathFoodLimit();
+    }
 }
 
 void USlitherFoodManagerComponent::UnregisterFood(const uint64 FoodId)
@@ -80,6 +87,7 @@ void USlitherFoodManagerComponent::UnregisterFood(const uint64 FoodId)
 
     Foods.Remove(FoodId);
     NaturalFoodIds.Remove(FoodId);
+    DeathFoodIdsInCreationOrder.Remove(FoodId);
 }
 
 void USlitherFoodManagerComponent::RemoveUnavailableFood()
@@ -99,6 +107,7 @@ void USlitherFoodManagerComponent::RemoveUnavailableFood()
         {
             const uint64 FoodId = FoodIterator.Key();
             NaturalFoodIds.Remove(FoodId);
+            DeathFoodIdsInCreationOrder.Remove(FoodId);
             FoodIterator.RemoveCurrent();
         }
     }
@@ -113,12 +122,16 @@ void USlitherFoodManagerComponent::LogCounts()
     }
 
     const int32 NaturalCount = NaturalFoodIds.Num();
+    const int32 DeathCount = DeathFoodIdsInCreationOrder.Num();
     const int32 TotalCount = Foods.Num();
 
-    if (NaturalCount != LastLoggedNaturalCount || TotalCount != LastLoggedTotalCount)
+    if (NaturalCount != LastLoggedNaturalCount || DeathCount != LastLoggedDeathCount
+        || TotalCount != LastLoggedTotalCount)
     {
-        UE_LOG(SlitherLog, Log, TEXT("Food: natural=%d total=%d"), NaturalCount, TotalCount);
+        UE_LOG(SlitherLog, Log, TEXT("Food: natural=%d death=%d total=%d"),
+            NaturalCount, DeathCount, TotalCount);
         LastLoggedNaturalCount = NaturalCount;
+        LastLoggedDeathCount = DeathCount;
         LastLoggedTotalCount = TotalCount;
     }
 #endif
@@ -167,8 +180,9 @@ bool USlitherFoodManagerComponent::CanPlaceFood(
 
         const bool BeingDestroyed = WormPawn->IsActorBeingDestroyed();
         const uint32 LifeId = WormPawn->GetLifeId();
+        const bool LifeActive = WormPawn->HasActiveLife();
 
-        if (BeingDestroyed || LifeId == 0)
+        if (BeingDestroyed || !LifeActive || LifeId == 0)
         {
             continue;
         }
@@ -210,54 +224,30 @@ bool USlitherFoodManagerComponent::CanPlaceFood(
     return true;
 }
 
-bool USlitherFoodManagerComponent::TryFindFoodContact(
-    const FVector& PreviousHeadLocation,
-    const FVector& CurrentHeadLocation,
-    const FVector& FoodLocation,
-    const double Radius,
-    double& OutContactAlpha)
+void USlitherFoodManagerComponent::EnforceDeathFoodLimit()
 {
-    const FVector2D Offset(
-        PreviousHeadLocation.X - FoodLocation.X,
-        PreviousHeadLocation.Y - FoodLocation.Y);
-    const FVector2D Movement(
-        CurrentHeadLocation.X - PreviousHeadLocation.X,
-        CurrentHeadLocation.Y - PreviousHeadLocation.Y);
-    const double OffsetSquared = Offset.SizeSquared();
-    const double C = OffsetSquared - Radius * Radius;
+    int32 DeathCount = DeathFoodIdsInCreationOrder.Num();
 
-    if (C <= 0.0)
+    while (DeathCount > FSlitherSettingsFood::MaxDeathFoodCount)
     {
-        OutContactAlpha = 0.0;
-        return true;
+        const uint64 OldestId = DeathFoodIdsInCreationOrder[0];
+        const TWeakObjectPtr<ASlitherFood>* FoodReference = Foods.Find(OldestId);
+        ASlitherFood* Food = nullptr;
+
+        if (FoodReference)
+        {
+            Food = FoodReference->Get();
+        }
+
+        UnregisterFood(OldestId);
+
+        if (Food)
+        {
+            Food->Destroy();
+        }
+
+        DeathCount = DeathFoodIdsInCreationOrder.Num();
     }
-
-    const double A = Movement.SizeSquared();
-
-    if (A <= 0.0)
-    {
-        return false;
-    }
-
-    const double OffsetDotMovement = FVector2D::DotProduct(Offset, Movement);
-    const double B = 2.0 * OffsetDotMovement;
-    const double Discriminant = B * B - 4.0 * A * C;
-
-    if (Discriminant < 0.0)
-    {
-        return false;
-    }
-
-    const double Root = FMath::Sqrt(Discriminant);
-    const double Alpha = (-B - Root) / (2.0 * A);
-
-    if (Alpha < 0.0 || Alpha > 1.0)
-    {
-        return false;
-    }
-
-    OutContactAlpha = Alpha;
-    return true;
 }
 
 bool USlitherFoodManagerComponent::CompareContacts(
@@ -288,6 +278,8 @@ void USlitherFoodManagerComponent::EndPlay(const EEndPlayReason::Type EndPlayRea
     EndingPlay = true;
     Foods.Reset();
     NaturalFoodIds.Reset();
+    DeathFoodIdsInCreationOrder.Reset();
+    PendingDeathFood.Reset();
     Super::EndPlay(EndPlayReason);
 }
 
@@ -345,9 +337,10 @@ ASlitherFood* USlitherFoodManagerComponent::SpawnFood(
     return Food;
 }
 
-void USlitherFoodManagerComponent::CollectFood(
-    const TArray<FSlitherWormStepState>& StepStates)
+void USlitherFoodManagerComponent::GatherCollisionEntries(
+    TArray<FSlitherFoodCollisionEntry>& OutEntries)
 {
+    OutEntries.Reset();
     const bool Authority = HasServerAuthority();
 
     if (!Authority || EndingPlay)
@@ -356,7 +349,6 @@ void USlitherFoodManagerComponent::CollectFood(
     }
 
     RemoveUnavailableFood();
-    TArray<FSlitherFoodContact> Contacts;
 
     for (const auto& FoodEntry : Foods)
     {
@@ -368,36 +360,27 @@ void USlitherFoodManagerComponent::CollectFood(
         }
 
         const int32 Nutrition = Food->GetNutrition();
-        const FVector FoodLocation = Food->GetActorLocation();
-        double FoodRadius = 0.0;
-        FLinearColor FoodColor;
-        ASlitherFood::CalculateAppearance(Nutrition, FoodRadius, FoodColor);
-        const double ContactRadius = FSlitherSettingsBody::HeadRadius + FoodRadius;
+        FLinearColor Color;
+        FSlitherFoodCollisionEntry Entry;
+        Entry.Food = Food;
+        Entry.FoodId = FoodEntry.Key;
+        Entry.Location = Food->GetActorLocation();
+        ASlitherFood::CalculateAppearance(Nutrition, Entry.Radius, Color);
+        OutEntries.Add(Entry);
+    }
+}
 
-        for (const FSlitherWormStepState& StepState : StepStates)
-        {
-            double ContactAlpha = 0.0;
-            const bool ContactFound = TryFindFoodContact(
-                StepState.PreviousHeadLocation, StepState.CurrentHeadLocation,
-                FoodLocation, ContactRadius, ContactAlpha);
+void USlitherFoodManagerComponent::CollectFood(
+    TArray<FSlitherFoodContact>& Contacts)
+{
+    const bool Authority = HasServerAuthority();
 
-            if (!ContactFound)
-            {
-                continue;
-            }
-
-            FSlitherFoodContact Contact;
-            Contact.Food = Food;
-            Contact.WormPawn = StepState.WormPawn;
-            Contact.PlayerState = StepState.PlayerState;
-            Contact.LifeId = StepState.LifeId;
-            Contact.PlayerId = StepState.PlayerId;
-            Contact.FoodId = FoodEntry.Key;
-            Contact.ContactAlpha = ContactAlpha;
-            Contacts.Add(Contact);
-        }
+    if (!Authority || EndingPlay)
+    {
+        return;
     }
 
+    RemoveUnavailableFood();
     Contacts.Sort(&USlitherFoodManagerComponent::CompareContacts);
 
     for (const FSlitherFoodContact& Contact : Contacts)
@@ -418,8 +401,11 @@ void USlitherFoodManagerComponent::CollectFood(
             WormPawn->GetPlayerState<ASlitherPlayerState>();
         const uint32 PlayerLifeId = PlayerState->GetLifeId();
         const bool PlayerBeingDestroyed = PlayerState->IsActorBeingDestroyed();
+        const bool Alive = PlayerState->IsAlive();
+        const uint64 FoodId = Food->GetFoodId();
 
-        if (PawnBeingDestroyed || PlayerBeingDestroyed || !Controller
+        if (PawnBeingDestroyed || PlayerBeingDestroyed || !Controller || !Alive
+            || FoodId != Contact.FoodId
             || LifeId != Contact.LifeId || PlayerLifeId != Contact.LifeId
             || CurrentPlayerState != PlayerState)
         {
@@ -443,6 +429,114 @@ void USlitherFoodManagerComponent::CollectFood(
                 Contact.FoodId, Contact.PlayerId, Contact.LifeId, AcceptedMass, Mass);
         }
 #endif
+    }
+}
+
+void USlitherFoodManagerComponent::QueueDeathFood(
+    const ASlitherArena* Arena,
+    const FSlitherWormDeathRecord& Death)
+{
+    const bool Authority = HasServerAuthority();
+
+    if (!Authority || EndingPlay || !Arena)
+    {
+        return;
+    }
+
+    const int32 DropMass = FMath::FloorToInt(
+        Death.Mass * FSlitherSettingsFood::DeathFoodMassFraction);
+
+    if (DropMass <= 0)
+    {
+        return;
+    }
+
+    const int32 SegmentCount = Death.SegmentLocations.Num();
+    const int32 PlacementCount = FMath::Max(SegmentCount, 1);
+    constexpr int32 PreferredNutrition =
+        FSlitherSettingsFood::PreferredDeathFoodNutrition;
+    const int32 DesiredCount = (DropMass + PreferredNutrition - 1) / PreferredNutrition;
+    const int32 FoodCount = FMath::Min(PlacementCount, DesiredCount);
+    const int32 BaseNutrition = DropMass / FoodCount;
+    const int32 Remainder = DropMass % FoodCount;
+    const FBox2D Bounds = Arena->GetPlayableBounds();
+    const FVector ArenaLocation = Arena->GetActorLocation();
+
+    if (SegmentCount == 0)
+    {
+        UE_LOG(SlitherLog, Warning,
+            TEXT("Death food uses head position: Player=%d Life=%u has no body segments."),
+            Death.PlayerId, Death.LifeId);
+    }
+
+    for (int32 FoodIndex = 0; FoodIndex < FoodCount; ++FoodIndex)
+    {
+        FSlitherPendingDeathFood Pending;
+        Pending.Nutrition = BaseNutrition + (FoodIndex < Remainder ? 1 : 0);
+        Pending.Location = Death.HeadLocation;
+
+        if (SegmentCount > 0)
+        {
+            const int32 SegmentIndex =
+                ((2 * FoodIndex + 1) * SegmentCount) / (2 * FoodCount);
+            Pending.Location = Death.SegmentLocations[SegmentIndex];
+        }
+
+        double Radius = 0.0;
+        FLinearColor Color;
+        ASlitherFood::CalculateAppearance(Pending.Nutrition, Radius, Color);
+        Pending.Location.X = FMath::Clamp(
+            Pending.Location.X, Bounds.Min.X + Radius, Bounds.Max.X - Radius);
+        Pending.Location.Y = FMath::Clamp(
+            Pending.Location.Y, Bounds.Min.Y + Radius, Bounds.Max.Y - Radius);
+        Pending.Location.Z = ArenaLocation.Z + Radius;
+        PendingDeathFood.Add(Pending);
+    }
+}
+
+void USlitherFoodManagerComponent::SpawnPendingDeathFood()
+{
+    const bool Authority = HasServerAuthority();
+
+    if (!Authority || EndingPlay)
+    {
+        return;
+    }
+
+    const int32 PendingCount = PendingDeathFood.Num();
+    int32 FailedCount = 0;
+
+    for (int32 Index = 0; Index < PendingCount; ++Index)
+    {
+        const FSlitherPendingDeathFood Pending = PendingDeathFood[Index];
+        ASlitherFood* Food = SpawnFood(Pending.Nutrition, Pending.Location, false);
+
+        if (!Food)
+        {
+            PendingDeathFood[FailedCount] = Pending;
+            ++FailedCount;
+        }
+    }
+
+    PendingDeathFood.SetNum(FailedCount, EAllowShrinking::No);
+
+    if (FailedCount > 0)
+    {
+        const UWorld* ThisWorld = GetWorld();
+
+        if (ThisWorld)
+        {
+            const double ServerNow = ThisWorld->GetTimeSeconds();
+
+            if (LastDeathFoodWarningTime < 0.0
+                || ServerNow - LastDeathFoodWarningTime >= 1.0)
+            {
+                UE_LOG(SlitherLog, Warning,
+                    TEXT("Death food spawn failed; %d portions will retry next substep."),
+                    FailedCount);
+                LastDeathFoodWarningTime = ServerNow;
+            }
+        }
     }
 }
 
@@ -507,6 +601,12 @@ void USlitherFoodManagerComponent::ReplenishNaturalFood(
 int32 USlitherFoodManagerComponent::GetNaturalFoodCount() const
 {
     const int32 Count = NaturalFoodIds.Num();
+    return Count;
+}
+
+int32 USlitherFoodManagerComponent::GetDeathFoodCount() const
+{
+    const int32 Count = DeathFoodIdsInCreationOrder.Num();
     return Count;
 }
 

@@ -7,6 +7,7 @@
 
 class ASlitherArena;
 class USlitherFoodManagerComponent;
+class USlitherWormCollisionComponent;
 class USlitherWormSimulationComponent;
 class USlitherWormSpawnComponent;
 
@@ -22,8 +23,13 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<ASlitherArena> ArenaActor = nullptr;
 
-    UPROPERTY()
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Simulation",
+        meta = (AllowPrivateAccess = "true"))
     TObjectPtr<USlitherWormSimulationComponent> WormSimulationComponent = nullptr;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Collision",
+        meta = (AllowPrivateAccess = "true"))
+    TObjectPtr<USlitherWormCollisionComponent> WormCollisionComponent = nullptr;
 
     UPROPERTY()
     TObjectPtr<USlitherWormSpawnComponent> WormSpawnComponent = nullptr;

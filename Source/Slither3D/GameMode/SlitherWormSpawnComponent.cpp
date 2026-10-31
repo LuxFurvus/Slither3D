@@ -171,6 +171,25 @@ void USlitherWormSpawnComponent::RegisterSpawnSlotPawn(
     SpawnSlotPawns[SpawnSlotIndex] = WormPawn;
 }
 
+void USlitherWormSpawnComponent::UnregisterSpawnSlotPawn(
+    const ASlitherWormPawn* WormPawn)
+{
+    if (!WormPawn)
+    {
+        return;
+    }
+
+    for (TWeakObjectPtr<ASlitherWormPawn>& PawnReference : SpawnSlotPawns)
+    {
+        const ASlitherWormPawn* SlotPawn = PawnReference.Get();
+
+        if (SlotPawn == WormPawn)
+        {
+            PawnReference.Reset();
+        }
+    }
+}
+
 const TArray<TWeakObjectPtr<ASlitherWormPawn>>&
 USlitherWormSpawnComponent::GetSpawnSlotPawns() const
 {

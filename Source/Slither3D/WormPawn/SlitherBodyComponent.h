@@ -96,6 +96,8 @@ public:
         const FVector& PreviousHeadLocation,
         const FVector& CurrentHeadLocation);
 
+    void RefreshServerSegments();
+
     void ApplyGrowth(const int32 Mass, const double MovedDistance);
 
     double GetHeadPathDistance() const;
