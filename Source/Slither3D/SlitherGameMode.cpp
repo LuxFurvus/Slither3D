@@ -168,10 +168,9 @@ void ASlitherGameMode::Tick(const float DeltaSeconds)
     Super::Tick(DeltaSeconds);
 
     const bool HasServerAuthority = HasAuthority();
-    const bool DeltaIsFinite = FMath::IsFinite(DeltaSeconds);
     const ASlitherArena* ArenaPointer = GetArena();
 
-    if (!HasServerAuthority || !ArenaPointer || !DeltaIsFinite || DeltaSeconds <= 0.0f)
+    if (!HasServerAuthority || !ArenaPointer || DeltaSeconds <= 0.0f)
     {
         return;
     }

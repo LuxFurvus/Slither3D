@@ -313,13 +313,11 @@ void ASlitherWormPawn::ReceiveSnapshot(const FSlitherWormSnapshot& Snapshot)
 
     const bool LocationHasInvalidNumbers = Snapshot.HeadLocation.ContainsNaN();
     const bool DirectionHasInvalidNumbers = Snapshot.HeadDirection.ContainsNaN();
-    const bool TimeIsFinite = FMath::IsFinite(Snapshot.ServerTime);
-    const bool SpeedIsFinite = FMath::IsFinite(Snapshot.Speed);
     const bool DirectionIsNormalized = Snapshot.HeadDirection.IsNormalized();
     const double AbsoluteZ = FMath::Abs(Snapshot.HeadDirection.Z);
 
     if (LocationHasInvalidNumbers || DirectionHasInvalidNumbers
-        || !TimeIsFinite || !SpeedIsFinite || !DirectionIsNormalized
+        || !DirectionIsNormalized
         || AbsoluteZ > UE_SMALL_NUMBER || Snapshot.Speed < 0.0f)
     {
         return;
