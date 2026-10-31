@@ -39,6 +39,8 @@ private:
 
 private:
 
+    ASlitherArena();
+
     static void ConfigureGeometryComponent(
         UStaticMeshComponent* GeometryComponent,
         UStaticMesh* CubeMesh);
@@ -51,8 +53,6 @@ protected:
         const FTransform& Transform) override;
 
 public:
-
-    ASlitherArena();
 
     double GetGameplayPlaneZ() const;
 

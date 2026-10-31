@@ -154,9 +154,7 @@ void ASlitherGameMode::PublishSnapshots()
 {
     for (const TWeakObjectPtr<ASlitherWormPawn>& PawnReference : SpawnSlotPawns)
     {
-        ASlitherWormPawn* WormPawn = PawnReference.Get();
-
-        if (WormPawn)
+        if (ASlitherWormPawn* WormPawn = PawnReference.Get())
         {
             WormPawn->PublishSnapshot(SimulationFrame, LastSimulationTime);
         }
@@ -175,9 +173,8 @@ void ASlitherGameMode::Tick(const float DeltaSeconds)
         return;
     }
 
-    const bool ArenaIsBeingDestroyed = ArenaPointer->IsActorBeingDestroyed();
-
-    if (ArenaIsBeingDestroyed)
+    if (const bool ArenaIsBeingDestroyed
+        = ArenaPointer->IsActorBeingDestroyed())
     {
         SetActorTickEnabled(false);
         return;
@@ -222,9 +219,9 @@ void ASlitherGameMode::Tick(const float DeltaSeconds)
         ++SubstepCount;
     }
 
-    constexpr double PublishInterval = FSlitherSettingsNetwork::WormStatePublishInterval;
-
-    if (SubstepCount > 0 && PublishAccumulator >= PublishInterval)
+    if (constexpr double PublishInterval
+            = FSlitherSettingsNetwork::WormStatePublishInterval;
+        SubstepCount > 0 && PublishAccumulator >= PublishInterval)
     {
         PublishAccumulator = FMath::Fmod(PublishAccumulator, PublishInterval);
         PublishSnapshots();
@@ -341,7 +338,8 @@ void ASlitherGameMode::RestartPlayer(AController* NewPlayer)
 
     check(NewPlayer);
 
-    const bool ControllerIsPlayer = NewPlayer->IsPlayerController();
+    const bool ControllerIsPlayer
+        = NewPlayer->IsPlayerController();
     check(ControllerIsPlayer);
 
     if (const APawn* ExistingPawn
@@ -352,9 +350,10 @@ void ASlitherGameMode::RestartPlayer(AController* NewPlayer)
 
     const TOptional<TPair<FTransform, int32>> OptionalSpawnResult
         = TryGetSpawnTransform();
-    const bool SpawnPositionIsAvailable = OptionalSpawnResult.IsSet();
 
-    if (!SpawnPositionIsAvailable)
+    if (const bool SpawnPositionIsAvailable
+            = OptionalSpawnResult.IsSet();
+        !SpawnPositionIsAvailable)
     {
         UE_LOG(SlitherLog, Warning,
             TEXT("No free worm spawn position; player remains without a Pawn."));
