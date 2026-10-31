@@ -1,7 +1,6 @@
 
 #include "SlitherBodyComponent.h"
 
-#include "Engine/World.h"
 #include "Net/UnrealNetwork.h"
 
 #include "SlitherWormPawn.h"
@@ -21,7 +20,9 @@ USlitherBodyComponent::USlitherBodyComponent()
 ASlitherWormPawn* USlitherBodyComponent::GetWormPawn() const
 {
     AActor* OwnerActor = GetOwner();
-    ASlitherWormPawn* WormPawn = Cast<ASlitherWormPawn>(OwnerActor);
+
+    ASlitherWormPawn* WormPawn
+        = Cast<ASlitherWormPawn>(OwnerActor);
     check(WormPawn);
 
     return WormPawn;

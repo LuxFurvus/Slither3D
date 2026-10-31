@@ -1,8 +1,6 @@
 
 #include "SlitherWormCollisionComponent.h"
 
-#include "Engine/World.h"
-
 #include "Slither3D/Settings/SlitherGameSettingsTypes.h"
 
 
@@ -74,11 +72,10 @@ void USlitherWormCollisionComponent::BuildCollisionGrid(
     HeadElementIndices.Reset();
     Contacts.Reset();
     CandidateIndices.Reset();
-    QueriedCells.Reset();
 
-    const bool Authority = HasServerAuthority();
-
-    if (!Authority)
+    if (const bool Authority
+            = HasServerAuthority();
+        !Authority)
     {
         return;
     }

@@ -15,16 +15,18 @@ class USlitherWormCollisionComponent : public UActorComponent
 
 private:
 
-    static constexpr double NumericalTolerance = 0.000000000001;
+    static constexpr double NumericalTolerance
+        = UE_SMALL_NUMBER;
 
     TArray<FSlitherCollisionElement> Elements;
     TMap<FIntPoint, TArray<int32>> Cells;
-    TArray<int32> HeadElementIndices;
-    TArray<FSlitherWormContact> Contacts;
     TSet<int32> CandidateIndices;
-    TSet<FIntPoint> QueriedCells;
+
+    TArray<int32> HeadElementIndices;
     TArray<int32> DeathContactIndices;
     TArray<int32> EarlierDeathContactIndices;
+
+    TArray<FSlitherWormContact> Contacts;
 
 private:
 
