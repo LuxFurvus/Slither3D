@@ -16,9 +16,11 @@ USlitherPlayerServerComponent::USlitherPlayerServerComponent()
     SetIsReplicatedByDefault(true);
 }
 
-bool USlitherPlayerServerComponent::ConsumeInputBudget(const double InputTime)
+bool USlitherPlayerServerComponent::ConsumeInputBudget(
+    const double InputTime)
 {
-    constexpr double Capacity = FSlitherSettingsNetwork::InputBurstCapacity;
+    constexpr double Capacity
+        = FSlitherSettingsNetwork::InputBurstCapacity;
 
     if (InputBudgetTime < 0.0)
     {
@@ -28,7 +30,9 @@ bool USlitherPlayerServerComponent::ConsumeInputBudget(const double InputTime)
 
     const double Elapsed = InputTime - InputBudgetTime;
     const double RefilledTokens
-        = InputTokens + Elapsed * FSlitherSettingsNetwork::InputSendRate;
+        = InputTokens + Elapsed
+        * FSlitherSettingsNetwork::InputSendRate;
+
     InputTokens = FMath::Clamp(RefilledTokens, 0.0, Capacity);
     InputBudgetTime = InputTime;
 
