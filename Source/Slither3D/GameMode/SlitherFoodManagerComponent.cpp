@@ -426,9 +426,10 @@ void USlitherFoodManagerComponent::CollectFood(
             continue;
         }
 
-        const int32 AcceptedMass = Food->TryConsumeBy(PlayerState);
+        int32 AcceptedMass = 0;
+        const bool FoodConsumed = Food->TryConsumeBy(PlayerState, AcceptedMass);
 
-        if (AcceptedMass <= 0)
+        if (!FoodConsumed)
         {
             continue;
         }

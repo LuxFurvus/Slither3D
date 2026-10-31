@@ -68,7 +68,9 @@ public:
 
     bool IsAvailable() const;
 
-    int32 TryConsumeBy(ASlitherPlayerState* PlayerState);
+    bool TryConsumeBy(
+        ASlitherPlayerState* PlayerState,
+        int32& OutAcceptedMass);
 
     static void CalculateAppearance(
         const int32 InNutrition,

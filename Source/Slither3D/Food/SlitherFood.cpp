@@ -142,34 +142,32 @@ bool ASlitherFood::IsAvailable() const
     return Nutrition > 0 && FoodId > 0 && !Consumed && !BeingDestroyed;
 }
 
-int32 ASlitherFood::TryConsumeBy(ASlitherPlayerState* PlayerState)
+bool ASlitherFood::TryConsumeBy(
+    ASlitherPlayerState* PlayerState,
+    int32& OutAcceptedMass)
 {
+    OutAcceptedMass = 0;
+
     const bool HasServerAuthority = HasAuthority();
     const bool Available = IsAvailable();
 
     if (!HasServerAuthority || !Available || !PlayerState)
     {
-        return 0;
+        return false;
     }
 
-    const bool PlayerStateBeingDestroyed = PlayerState->IsActorBeingDestroyed();
-    const bool PlayerStateHasAuthority = PlayerState->HasAuthority();
-    const int32 Mass = PlayerState->GetMass();
+    const bool PlayerStateBeingDestroyed
+        = PlayerState->IsActorBeingDestroyed();
+    const bool PlayerStateHasAuthority
+        = PlayerState->HasAuthority();
 
-    if (PlayerStateBeingDestroyed || !PlayerStateHasAuthority
-        || Mass >= FSlitherSettingsGrowth::MaxMass)
+    if (PlayerStateBeingDestroyed || !PlayerStateHasAuthority)
     {
-        return 0;
+        return false;
     }
 
     Consumed = true;
-    const int32 AcceptedMass = PlayerState->AddMass(Nutrition);
-
-    if (AcceptedMass <= 0)
-    {
-        Consumed = false;
-        return 0;
-    }
+    OutAcceptedMass = PlayerState->AddMass(Nutrition);
 
     if (USlitherFoodManagerComponent* FoodManager = Manager.Get())
     {
@@ -177,7 +175,7 @@ int32 ASlitherFood::TryConsumeBy(ASlitherPlayerState* PlayerState)
     }
 
     Destroy();
-    return AcceptedMass;
+    return true;
 }
 
 void ASlitherFood::CalculateAppearance(
