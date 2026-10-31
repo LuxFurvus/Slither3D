@@ -138,7 +138,7 @@ private:
 
 public:
 
-    static constexpr int32 NaturalFoodCount = 750;
+    static constexpr int32 NaturalFoodCount = 100;
     static constexpr int32 MaxNaturalFoodSpawnsPerSubstep = 20;
     static constexpr int32 MaxPlacementAttemptsPerFood = 5;
     static constexpr double InitialFoodSpawnDelay = 1.0;

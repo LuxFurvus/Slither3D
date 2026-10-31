@@ -246,7 +246,8 @@ bool USlitherFoodManagerComponent::CompareContacts(
 void USlitherFoodManagerComponent::BeginPlay()
 {
     Super::BeginPlay();
-    GetRequiredFoodClass();
+
+    (void) GetRequiredFoodClass();
 }
 
 void USlitherFoodManagerComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -280,7 +281,10 @@ ASlitherFood* USlitherFoodManagerComponent::SpawnFood(
 
     const FTransform SpawnTransform(
         FRotator::ZeroRotator, Location, FVector::OneVector);
-    UClass* AssignedFoodClass = GetRequiredFoodClass();
+
+    UClass* AssignedFoodClass
+        = GetRequiredFoodClass();
+
     ASlitherFood* Food = ThisWorld->SpawnActorDeferred<ASlitherFood>(
         AssignedFoodClass, SpawnTransform, nullptr, nullptr,
         ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
