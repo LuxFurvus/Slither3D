@@ -1,10 +1,6 @@
 ﻿
 #include "SlitherWormPawn.h"
 
-#include "SlitherWormMovementComponent.h"
-#include "SlitherWormReplicationComponent.h"
-#include "SlitherWormVisualComponent.h"
-
 #include "Components/SceneComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -13,6 +9,9 @@
 #include "Net/UnrealNetwork.h"
 #include "UObject/ConstructorHelpers.h"
 
+#include "SlitherWormMovementComponent.h"
+#include "SlitherWormReplicationComponent.h"
+#include "SlitherWormVisualComponent.h"
 #include "Slither3D/Settings/SlitherGameSettingsTypes.h"
 
 
@@ -62,7 +61,9 @@ ASlitherWormPawn::ASlitherWormPawn()
     HeadMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     HeadMesh->SetGenerateOverlapEvents(false);
 
-    constexpr double HeadScaleFactor = HeadRadius / UnitSphereRadius;
+    constexpr double HeadScaleFactor
+        = HeadRadius / UnitSphereRadius;
+
     const FVector HeadScale(HeadScaleFactor);
 
     HeadMesh->SetRelativeScale3D(HeadScale);
@@ -92,7 +93,9 @@ ASlitherWormPawn::ASlitherWormPawn()
 
 FVector ASlitherWormPawn::GetVisualHeadLocation() const
 {
-    const FVector VisualHeadLocation = WormVisualComponent->GetVisualHeadLocation();
+    const FVector VisualHeadLocation
+        = WormVisualComponent->GetVisualHeadLocation();
+
     return VisualHeadLocation;
 }
 
@@ -103,7 +106,9 @@ uint32 ASlitherWormPawn::GetLifeId() const
 
 const FSlitherWormInputState& ASlitherWormPawn::GetInputState() const
 {
-    const FSlitherWormInputState& InputState = WormMovementComponent->GetInputState();
+    const FSlitherWormInputState& InputState
+        = WormMovementComponent->GetInputState();
+
     return InputState;
 }
 
@@ -150,15 +155,18 @@ void ASlitherWormPawn::SimulateMovement(
     const double StepSeconds,
     const double ServerTime) const
 {
-    WormMovementComponent->SimulateMovement(Arena, StepSeconds, ServerTime);
+    WormMovementComponent->SimulateMovement(
+        Arena, StepSeconds, ServerTime);
 }
 
 void ASlitherWormPawn::PublishSnapshot(
     const uint32 SimulationFrame,
     const double ServerTime) const
 {
-    const float CurrentSpeed = WormMovementComponent->GetCurrentSpeed();
-    WormReplicationComponent->PublishSnapshot(SimulationFrame, ServerTime, CurrentSpeed);
+    const float CurrentSpeed
+        = WormMovementComponent->GetCurrentSpeed();
+    WormReplicationComponent->PublishSnapshot(
+        SimulationFrame, ServerTime, CurrentSpeed);
 }
 
 void ASlitherWormPawn::OnRep_LifeId() const
