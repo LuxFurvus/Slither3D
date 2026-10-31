@@ -5,6 +5,56 @@
 
 
 static_assert(
+    FSlitherSettingsFood::MaxNaturalFoodSpawnsPerSubstep > 0,
+    "Food spawn budget must be positive.");
+
+static_assert(
+    FSlitherSettingsFood::MaxPlacementAttemptsPerFood > 0,
+    "Food placement attempt budget must be positive.");
+
+static_assert(
+    FSlitherSettingsFood::FoodTypes[0].Nutrition
+        < FSlitherSettingsFood::FoodTypes[1].Nutrition
+        && FSlitherSettingsFood::FoodTypes[1].Nutrition
+            < FSlitherSettingsFood::FoodTypes[2].Nutrition
+        && FSlitherSettingsFood::FoodTypes[2].Nutrition
+            < FSlitherSettingsFood::FoodTypes[3].Nutrition,
+    "Food nutrition must be strictly increasing.");
+
+static_assert(
+    FSlitherSettingsValidation::IsColorNormalized(
+        FSlitherSettingsFood::FoodTypes[0].FoodColor.R,
+        FSlitherSettingsFood::FoodTypes[0].FoodColor.G,
+        FSlitherSettingsFood::FoodTypes[0].FoodColor.B,
+        FSlitherSettingsFood::FoodTypes[0].FoodColor.A),
+    "FoodTypes[0] must use normalized opaque colors.");
+
+static_assert(
+    FSlitherSettingsValidation::IsColorNormalized(
+        FSlitherSettingsFood::FoodTypes[1].FoodColor.R,
+        FSlitherSettingsFood::FoodTypes[1].FoodColor.G,
+        FSlitherSettingsFood::FoodTypes[1].FoodColor.B,
+        FSlitherSettingsFood::FoodTypes[1].FoodColor.A),
+    "FoodTypes[1] must use normalized opaque colors.");
+
+static_assert(
+    FSlitherSettingsValidation::IsColorNormalized(
+        FSlitherSettingsFood::FoodTypes[2].FoodColor.R,
+        FSlitherSettingsFood::FoodTypes[2].FoodColor.G,
+        FSlitherSettingsFood::FoodTypes[2].FoodColor.B,
+        FSlitherSettingsFood::FoodTypes[2].FoodColor.A),
+    "FoodTypes[2] must use normalized opaque colors.");
+
+static_assert(
+    FSlitherSettingsValidation::IsColorNormalized(
+        FSlitherSettingsFood::FoodTypes[3].FoodColor.R,
+        FSlitherSettingsFood::FoodTypes[3].FoodColor.G,
+        FSlitherSettingsFood::FoodTypes[3].FoodColor.B,
+        FSlitherSettingsFood::FoodTypes[3].FoodColor.A),
+    "FoodTypes[3] must use normalized opaque colors.");
+
+
+static_assert(
     FSlitherSettingsFood::NaturalFoodCount >= 0,
     "Food.NaturalFoodCount must be nonnegative.");
 

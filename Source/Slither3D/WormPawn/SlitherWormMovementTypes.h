@@ -35,6 +35,9 @@ public:
     double HeadPathDistance = 0.0;
 
     UPROPERTY()
+    double BodyLength = 0.0;
+
+    UPROPERTY()
     uint64 RequiredPathPointSequence = 0;
 };
 

@@ -7,6 +7,7 @@
 #include "SlitherWormSimulationComponent.generated.h"
 
 class ASlitherArena;
+class USlitherFoodManagerComponent;
 class ASlitherWormPawn;
 
 
@@ -30,7 +31,8 @@ private:
         const ASlitherArena* Arena,
         const TArray<TWeakObjectPtr<ASlitherWormPawn>>& WormPawns,
         double StepSeconds,
-        double ServerTime);
+        double ServerTime,
+        USlitherFoodManagerComponent* FoodManager);
 
     void PublishSnapshots(
         const TArray<TWeakObjectPtr<ASlitherWormPawn>>& WormPawns) const;
@@ -42,7 +44,8 @@ public:
     void UpdateSimulation(
         const float DeltaSeconds,
         const ASlitherArena* Arena,
-        const TArray<TWeakObjectPtr<ASlitherWormPawn>>& WormPawns);
+        const TArray<TWeakObjectPtr<ASlitherWormPawn>>& WormPawns,
+        USlitherFoodManagerComponent* FoodManager);
 
     uint32 GetSimulationFrame() const;
 };

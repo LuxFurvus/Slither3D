@@ -27,6 +27,7 @@ private:
     bool HasAcceptedSnapshot = false;
     bool HasRenderedState = false;
     double LastRenderedHeadDistance = 0.0;
+    double LastRenderedBodyLength = 0.0;
 
     uint32 BufferedLifeId = 0;
     uint64 LastVisualUpdateFrame = MAX_uint64;

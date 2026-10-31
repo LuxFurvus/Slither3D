@@ -161,17 +161,60 @@ void USlitherBodyComponent::RecordHeadMovement(
         }
 
         HeadPathDistance = NewHeadPathDistance;
+    }
+}
 
-        const double MinimumDistance = HeadPathDistance - BodyLength
-            - FSlitherSettingsBody::HistoryReserveDistance;
+void USlitherBodyComponent::ApplyGrowth(
+    const int32 Mass,
+    const double MovedDistance)
+{
+    const ASlitherWormPawn* WormPawn = GetWormPawn();
+    const bool HasServerAuthority = WormPawn->HasAuthority();
+    const uint32 LifeId = WormPawn->GetLifeId();
+    const bool DistanceIsFinite = FMath::IsFinite(MovedDistance);
 
-        ReplicatedPath.TrimBefore(
-            MinimumDistance,
-            FSlitherSettingsGrowth::MaxServerPathPointCount);
+    if (!HasServerAuthority || ActiveLifeId == 0 || ActiveLifeId != LifeId
+        || !DistanceIsFinite)
+    {
+        return;
     }
 
+    const int32 LimitedMass = FMath::Clamp(
+        Mass, FSlitherSettingsGrowth::InitialMass, FSlitherSettingsGrowth::MaxMass);
+    const int32 AdditionalMass = LimitedMass - FSlitherSettingsGrowth::InitialMass;
+    const double RequestedLength = FSlitherSettingsGrowth::InitialBodyLength
+        + AdditionalMass * FSlitherSettingsGrowth::LengthPerMassUnit;
+    const double TargetLength = FMath::Min(
+        RequestedLength, FSlitherSettingsGrowth::MaxBodyLength);
+    const double AvailableGrowth = FMath::Max(MovedDistance, 0.0);
+    const double ReachableLength = BodyLength + AvailableGrowth;
+    const double NewLength = FMath::Min(TargetLength, ReachableLength);
+    BodyLength = FMath::Max(BodyLength, NewLength);
+
+    const double MinimumDistance = HeadPathDistance - BodyLength
+        - FSlitherSettingsBody::HistoryReserveDistance;
+    ReplicatedPath.TrimBefore(
+        MinimumDistance, FSlitherSettingsGrowth::MaxServerPathPointCount);
     UpdateServerSegments();
     DrawPath();
+}
+
+int32 USlitherBodyComponent::CalculateSegmentCount(const double Length)
+{
+    const double SegmentRatio = Length / FSlitherSettingsBody::SegmentSpacing;
+    const int32 SegmentCount = FMath::CeilToInt(SegmentRatio);
+    const int32 LimitedCount = FMath::Clamp(
+        SegmentCount, 0, FSlitherSettingsGrowth::MaxElementCount - 1);
+    return LimitedCount;
+}
+
+double USlitherBodyComponent::CalculateSegmentOffset(
+    const int32 SegmentIndex,
+    const double Length)
+{
+    const double FullOffset = (SegmentIndex + 1) * FSlitherSettingsBody::SegmentSpacing;
+    const double Offset = FMath::Min(FullOffset, Length);
+    return Offset;
 }
 
 double USlitherBodyComponent::GetHeadPathDistance() const
@@ -306,9 +349,10 @@ void USlitherBodyComponent::TrimCachedPath(
 
 bool USlitherBodyComponent::HasVisualPathRange(
     const double RenderPathDistance,
+    const double RenderBodyLength,
     const uint64 RequiredPathPointSequence) const
 {
-    const double TailPathDistance = RenderPathDistance - BodyLength;
+    const double TailPathDistance = RenderPathDistance - RenderBodyLength;
     const int32 PointCount = CachedPoints.Num();
     int32 RequiredIndex = INDEX_NONE;
 
@@ -388,7 +432,7 @@ bool USlitherBodyComponent::IsSnapshotObsolete(
         return false;
     }
 
-    const double TailPathDistance = Snapshot.HeadPathDistance - BodyLength;
+    const double TailPathDistance = Snapshot.HeadPathDistance - Snapshot.BodyLength;
 
     if (TailPathDistance < CachedPoints[0].PathDistance)
     {
@@ -521,15 +565,14 @@ void USlitherBodyComponent::UpdateServerSegments()
     const FVector HeadLocation = WormPawn->GetActorLocation();
     const FVector HeadDirection = WormPawn->GetActorForwardVector();
     const TArray<FSlitherPathPoint>& Points = ReplicatedPath.GetPoints();
-    constexpr int32 SegmentCount =
-        FSlitherSettingsGrowth::InitialElementCount - 1;
+    const int32 SegmentCount = CalculateSegmentCount(BodyLength);
 
     ServerSegmentLocations.SetNum(SegmentCount, EAllowShrinking::No);
 
     for (int32 SegmentIndex = 0; SegmentIndex < SegmentCount; ++SegmentIndex)
     {
-        const double SegmentDistance = HeadPathDistance
-            - (SegmentIndex + 1) * FSlitherSettingsBody::SegmentSpacing;
+        const double SegmentOffset = CalculateSegmentOffset(SegmentIndex, BodyLength);
+        const double SegmentDistance = HeadPathDistance - SegmentOffset;
         FVector SegmentLocation;
         FVector SegmentDirection;
         const bool SegmentFound = TrySamplePath(
@@ -550,28 +593,32 @@ bool USlitherBodyComponent::TryBuildVisualBody(
     const FVector& HeadLocation,
     const FVector& HeadDirection,
     const double RenderPathDistance,
+    const double RenderBodyLength,
     const uint64 RequiredPathPointSequence,
     TArray<FTransform>& OutTransforms)
 {
     WaitingForPointSequence = RequiredPathPointSequence;
 
     const bool DistanceIsFinite = FMath::IsFinite(RenderPathDistance);
+    const bool LengthIsFinite = FMath::IsFinite(RenderBodyLength);
 
-    if (ActiveLifeId == 0 || RequiredPathPointSequence == 0 || !DistanceIsFinite)
+    if (ActiveLifeId == 0 || RequiredPathPointSequence == 0 || !DistanceIsFinite
+        || !LengthIsFinite
+        || RenderBodyLength < FSlitherSettingsGrowth::InitialBodyLength
+        || RenderBodyLength > FSlitherSettingsGrowth::MaxBodyLength)
     {
         return false;
     }
 
     const bool HasRequiredHistory = HasVisualPathRange(
-        RenderPathDistance, RequiredPathPointSequence);
+        RenderPathDistance, RenderBodyLength, RequiredPathPointSequence);
 
     if (!HasRequiredHistory)
     {
         return false;
     }
 
-    constexpr int32 SegmentCount =
-        FSlitherSettingsGrowth::InitialElementCount - 1;
+    const int32 SegmentCount = CalculateSegmentCount(RenderBodyLength);
     constexpr double ScaleFactor =
         FSlitherSettingsBody::BodySegmentRadius
         / FSlitherSettingsBody::UnitSphereRadius;
@@ -580,8 +627,8 @@ bool USlitherBodyComponent::TryBuildVisualBody(
 
     for (int32 SegmentIndex = 0; SegmentIndex < SegmentCount; ++SegmentIndex)
     {
-        const double SegmentDistance = RenderPathDistance
-            - (SegmentIndex + 1) * FSlitherSettingsBody::SegmentSpacing;
+        const double SegmentOffset = CalculateSegmentOffset(SegmentIndex, RenderBodyLength);
+        const double SegmentDistance = RenderPathDistance - SegmentOffset;
         FVector SegmentLocation;
         FVector SegmentDirection;
         const bool SegmentFound = TrySamplePath(

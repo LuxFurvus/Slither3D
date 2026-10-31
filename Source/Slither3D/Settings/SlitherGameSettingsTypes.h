@@ -115,14 +115,16 @@ struct FSlitherSettingsFood
 {
 private:
 
-    static constexpr FLinearColor GreenColor{102, 204, 102, 255};
-    static constexpr FLinearColor BlueColor{102, 204, 255, 255};
-    static constexpr FLinearColor RedColor{255, 102, 102, 255};
-    static constexpr FLinearColor GoldColor{255, 204, 51, 255};
+    static constexpr FLinearColor GreenColor{0.4f, 0.8f, 0.4f, 1.0f};
+    static constexpr FLinearColor BlueColor{0.4f, 0.8f, 1.0f, 1.0f};
+    static constexpr FLinearColor RedColor{1.0f, 0.4f, 0.4f, 1.0f};
+    static constexpr FLinearColor GoldColor{1.0f, 0.8f, 0.2f, 1.0f};
 
 public:
 
     static constexpr int32 NaturalFoodCount = 750;
+    static constexpr int32 MaxNaturalFoodSpawnsPerSubstep = 20;
+    static constexpr int32 MaxPlacementAttemptsPerFood = 5;
 
     static constexpr FSlitherFoodType FoodTypes[4] =
     {

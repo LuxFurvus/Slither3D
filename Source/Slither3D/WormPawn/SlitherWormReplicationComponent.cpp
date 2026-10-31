@@ -5,6 +5,7 @@
 
 #include "SlitherWormPawn.h"
 #include "SlitherBodyComponent.h"
+#include "Slither3D/Settings/SlitherGameSettingsTypes.h"
 
 
 USlitherWormReplicationComponent::USlitherWormReplicationComponent()
@@ -64,6 +65,7 @@ void USlitherWormReplicationComponent::PublishSnapshot(
     LatestSnapshot.HeadDirection = WormPawn->GetActorForwardVector();
     LatestSnapshot.Speed = CurrentSpeed;
     LatestSnapshot.HeadPathDistance = BodyComponent->GetHeadPathDistance();
+    LatestSnapshot.BodyLength = BodyComponent->GetBodyLength();
     LatestSnapshot.RequiredPathPointSequence = RequiredPathPointSequence;
 
     if (const ENetMode NetMode
@@ -91,12 +93,15 @@ void USlitherWormReplicationComponent::ReceiveSnapshot(const FSlitherWormSnapsho
     const bool DirectionIsNormalized = Snapshot.HeadDirection.IsNormalized();
     const double AbsoluteZ = FMath::Abs(Snapshot.HeadDirection.Z);
     const bool DistanceIsFinite = FMath::IsFinite(Snapshot.HeadPathDistance);
+    const bool LengthIsFinite = FMath::IsFinite(Snapshot.BodyLength);
     const bool TimeIsFinite = FMath::IsFinite(Snapshot.ServerTime);
     const bool SpeedIsFinite = FMath::IsFinite(Snapshot.Speed);
 
     if (LocationHasInvalidNumbers || DirectionHasInvalidNumbers
         || !DirectionIsNormalized || !DistanceIsFinite
-        || !TimeIsFinite || !SpeedIsFinite
+        || !TimeIsFinite || !SpeedIsFinite || !LengthIsFinite
+        || Snapshot.BodyLength < FSlitherSettingsGrowth::InitialBodyLength
+        || Snapshot.BodyLength > FSlitherSettingsGrowth::MaxBodyLength
         || Snapshot.HeadPathDistance < 0.0
         || Snapshot.RequiredPathPointSequence == 0
         || AbsoluteZ > UE_SMALL_NUMBER || Snapshot.Speed < 0.0f)

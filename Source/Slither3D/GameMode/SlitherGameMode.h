@@ -6,6 +6,7 @@
 #include "SlitherGameMode.generated.h"
 
 class ASlitherArena;
+class USlitherFoodManagerComponent;
 class USlitherWormSimulationComponent;
 class USlitherWormSpawnComponent;
 
@@ -26,6 +27,10 @@ private:
 
     UPROPERTY()
     TObjectPtr<USlitherWormSpawnComponent> WormSpawnComponent = nullptr;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Food",
+        meta = (AllowPrivateAccess = "true"))
+    TObjectPtr<USlitherFoodManagerComponent> FoodManagerComponent = nullptr;
 
 private:
 

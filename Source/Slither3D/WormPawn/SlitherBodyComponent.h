@@ -49,10 +49,17 @@ private:
 
     void UpdateServerSegments();
 
+    static int32 CalculateSegmentCount(const double Length);
+
+    static double CalculateSegmentOffset(
+        const int32 SegmentIndex,
+        const double Length);
+
     void DrawPath() const;
 
     bool HasVisualPathRange(
         const double RenderPathDistance,
+        const double RenderBodyLength,
         const uint64 RequiredPathPointSequence) const;
 
     static bool ComparePathPoints(
@@ -89,6 +96,8 @@ public:
         const FVector& PreviousHeadLocation,
         const FVector& CurrentHeadLocation);
 
+    void ApplyGrowth(const int32 Mass, const double MovedDistance);
+
     double GetHeadPathDistance() const;
 
     double GetBodyLength() const;
@@ -118,6 +127,7 @@ public:
         const FVector& HeadLocation,
         const FVector& HeadDirection,
         const double RenderPathDistance,
+        const double RenderBodyLength,
         const uint64 RequiredPathPointSequence,
         TArray<FTransform>& OutTransforms);
 

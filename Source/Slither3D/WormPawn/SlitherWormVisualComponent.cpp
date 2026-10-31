@@ -115,6 +115,7 @@ void USlitherWormVisualComponent::ResetForLife(
         HasAcceptedSnapshot = false;
         HasRenderedState = false;
         LastRenderedHeadDistance = 0.0;
+        LastRenderedBodyLength = 0.0;
         BufferedLifeId = LifeId;
         LastVisualUpdateFrame = MAX_uint64;
         LastRenderTime = -1.0;
@@ -148,10 +149,16 @@ bool USlitherWormVisualComponent::TryBufferSnapshot(
     {
         const uint32 FrameDelta =
             Snapshot.SimulationFrame - LastAcceptedSnapshot.SimulationFrame;
+        const double LengthGrowth =
+            Snapshot.BodyLength - LastAcceptedSnapshot.BodyLength;
+        const double HeadMovement =
+            Snapshot.HeadPathDistance - LastAcceptedSnapshot.HeadPathDistance;
+        constexpr double GrowthTolerance = UE_KINDA_SMALL_NUMBER;
 
         if (FrameDelta == 0 || FrameDelta > 0x7FFFFFFFu
             || Snapshot.ServerTime <= LastAcceptedSnapshot.ServerTime
             || Snapshot.HeadPathDistance < LastAcceptedSnapshot.HeadPathDistance
+            || LengthGrowth < 0.0 || LengthGrowth > HeadMovement + GrowthTolerance
             || Snapshot.RequiredPathPointSequence
                 < LastAcceptedSnapshot.RequiredPathPointSequence)
         {
@@ -212,21 +219,17 @@ void USlitherWormVisualComponent::TrimBodyHistory() const
         return;
     }
 
-    const double BodyLength = WormBodyComponent->GetBodyLength();
     double MinimumDistance = MAX_dbl;
 
     if (HasRenderedState)
     {
-        MinimumDistance = LastRenderedHeadDistance - BodyLength;
+        MinimumDistance = LastRenderedHeadDistance - LastRenderedBodyLength;
     }
 
-    const int32 SnapshotCount = SnapshotBuffer.Num();
-
-    if (SnapshotCount > 0)
+    for (const FSlitherWormSnapshot& Snapshot : SnapshotBuffer)
     {
-        const double FirstTailDistance =
-            SnapshotBuffer[0].HeadPathDistance - BodyLength;
-        MinimumDistance = FMath::Min(MinimumDistance, FirstTailDistance);
+        const double TailDistance = Snapshot.HeadPathDistance - Snapshot.BodyLength;
+        MinimumDistance = FMath::Min(MinimumDistance, TailDistance);
     }
 
     if (MinimumDistance < MAX_dbl)
@@ -239,20 +242,21 @@ bool USlitherWormVisualComponent::ApplyVisualState(
     const FVector& HeadLocation,
     const FVector& HeadDirection) const
 {
-    const FTransform PreviousVisualTransform = WormRoot->GetComponentTransform();
-    ApplyVisualTransform(HeadLocation, HeadDirection);
-
     const int32 InstanceCount = BodyMesh->GetInstanceCount();
     const int32 SegmentCount = PendingBodyTransforms.Num();
 
-    if (InstanceCount != SegmentCount)
+    if (InstanceCount > SegmentCount)
     {
-        BodyMesh->ClearInstances();
+        return false;
+    }
 
-        for (const FTransform& SegmentTransform : PendingBodyTransforms)
-        {
-            BodyMesh->AddInstance(SegmentTransform, true);
-        }
+    const FTransform PreviousVisualTransform = WormRoot->GetComponentTransform();
+    ApplyVisualTransform(HeadLocation, HeadDirection);
+
+    for (int32 SegmentIndex = InstanceCount; SegmentIndex < SegmentCount; ++SegmentIndex)
+    {
+        const FTransform& SegmentTransform = PendingBodyTransforms[SegmentIndex];
+        BodyMesh->AddInstance(SegmentTransform, true);
     }
 
     const bool TransformsUpdated = BodyMesh->BatchUpdateInstancesTransforms(
@@ -343,12 +347,14 @@ void USlitherWormVisualComponent::UpdateVisualState()
     const FVector HeadDirection = HeadRotation.Vector();
     const double RenderPathDistance = FMath::Lerp(
         FirstSnapshot.HeadPathDistance, SecondSnapshot.HeadPathDistance, Alpha);
+    const double RenderBodyLength = FMath::Lerp(
+        FirstSnapshot.BodyLength, SecondSnapshot.BodyLength, Alpha);
     const uint64 RequiredPathPointSequence = Alpha > 0.0
         ? SecondSnapshot.RequiredPathPointSequence
         : FirstSnapshot.RequiredPathPointSequence;
 
     const bool BodyIsReady = WormBodyComponent->TryBuildVisualBody(
-        HeadLocation, HeadDirection, RenderPathDistance,
+        HeadLocation, HeadDirection, RenderPathDistance, RenderBodyLength,
         RequiredPathPointSequence, PendingBodyTransforms);
 
     if (!BodyIsReady)
@@ -367,6 +373,7 @@ void USlitherWormVisualComponent::UpdateVisualState()
     LastRenderTime = FMath::Lerp(
         FirstSnapshot.ServerTime, SecondSnapshot.ServerTime, Alpha);
     LastRenderedHeadDistance = RenderPathDistance;
+    LastRenderedBodyLength = RenderBodyLength;
     HasRenderedState = true;
 
     if (FirstIndex > 0)
