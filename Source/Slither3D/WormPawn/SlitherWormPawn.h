@@ -8,6 +8,9 @@
 #include "SlitherWormPawn.generated.h"
 
 class ASlitherArena;
+class USlitherWormMovementComponent;
+class USlitherWormReplicationComponent;
+class USlitherWormVisualComponent;
 class USceneComponent;
 class USphereComponent;
 class UStaticMeshComponent;
@@ -22,20 +25,8 @@ private:
 
     static constexpr double UnitSphereRadius = 50.0;
 
-    FSlitherWormInputState InputState;
-
-    TArray<FSlitherWormSnapshot> SnapshotBuffer;
-
-    uint32 BufferedLifeId = 0;
-    uint64 LastVisualUpdateFrame = MAX_uint64;
-    float CurrentSpeed = 0.0f;
-    double LastRenderTime = -1.0;
-
     UPROPERTY(ReplicatedUsing = OnRep_LifeId)
     uint32 LifeId = 0;
-
-    UPROPERTY(ReplicatedUsing = OnRep_LatestSnapshot)
-    FSlitherWormSnapshot LatestSnapshot;
 
     UPROPERTY(VisibleAnywhere, Category = "Worm")
     TObjectPtr<USphereComponent> HeadCollision = nullptr;
@@ -46,33 +37,29 @@ private:
     UPROPERTY(VisibleAnywhere, Category = "Worm")
     TObjectPtr<UStaticMeshComponent> HeadMesh = nullptr;
 
+    UPROPERTY()
+    TObjectPtr<USlitherWormMovementComponent> WormMovementComponent = nullptr;
+
+    UPROPERTY()
+    TObjectPtr<USlitherWormReplicationComponent> WormReplicationComponent = nullptr;
+
+    UPROPERTY()
+    TObjectPtr<USlitherWormVisualComponent> WormVisualComponent = nullptr;
+
 private:
 
     ASlitherWormPawn();
 
-    void ReceiveSnapshot(
-        const FSlitherWormSnapshot& Snapshot);
-
-    void ApplyVisualTransform(
-        const FVector& HeadLocation,
-        const FVector& HeadDirection) const;
-
     UFUNCTION()
-    void OnRep_LifeId();
-
-    UFUNCTION()
-    void OnRep_LatestSnapshot();
+    void OnRep_LifeId() const;
 
 protected:
 
+    void PostInitializeComponents() override;
+
     void BeginPlay() override;
 
-    void EndPlay(
-        const EEndPlayReason::Type EndPlayReason) override;
-
 public:
-
-    void Tick(float DeltaSeconds) override;
 
     FVector GetVisualHeadLocation() const;
 
@@ -84,25 +71,28 @@ public:
         const uint32 NewLifeId,
         const uint32 InitialSimulationFrame);
 
-    void ResetInputState();
+    void ResetInputState() const;
 
     bool SubmitInput(
         const uint32 InputLifeId,
         const uint32 InputSequence,
         const FVector& AimDirection,
         const bool WantsBoost,
-        const double InputTime);
+        const double InputTime) const;
 
     void SimulateMovement(
         const ASlitherArena* Arena,
         double StepSeconds,
-        double ServerTime);
+        double ServerTime) const;
 
     void PublishSnapshot(
         const uint32 SimulationFrame,
-        double ServerTime);
+        double ServerTime) const;
 
-    void UpdateVisualState();
+    void UpdateVisualState() const;
+
+    bool TryBufferVisualSnapshot(
+        const FSlitherWormSnapshot& Snapshot) const;
 
     void GetLifetimeReplicatedProps(
         TArray<FLifetimeProperty>& OutLifetimeProps) const override;
