@@ -7,7 +7,6 @@
 #include "Kismet/GameplayStatics.h"
 #include "Misc/AssertionMacros.h"
 
-#include "Slither3D.h"
 #include "SlitherArena.h"
 #include "SlitherGameState.h"
 #include "SlitherPlayerController.h"
@@ -98,7 +97,7 @@ void ASlitherGameMode::InitializeArena()
         return;
     }
 
-    check(Arena == nullptr);
+    check(ArenaActor == nullptr);
     ArenaInitializationAttempted = true;
 
     ASlitherArena* FoundArena
@@ -106,14 +105,14 @@ void ASlitherGameMode::InitializeArena()
 
     CheckArenaRotationAndScale(FoundArena);
 
-    Arena = FoundArena;
+    ArenaActor = FoundArena;
 }
 
 void ASlitherGameMode::StartPlay()
 {
     InitializeArena();
 
-    check(Arena);
+    check(ArenaActor);
 
     Super::StartPlay();
 
@@ -124,16 +123,14 @@ void ASlitherGameMode::Tick(const float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
 
-    const bool HasServerAuthority = HasAuthority();
-    const ASlitherArena* ArenaPointer = GetArena();
-
-    if (!HasServerAuthority || !ArenaPointer || DeltaSeconds <= 0.0f)
+    if (const bool HasServerAuthority = HasAuthority();
+        !HasServerAuthority || !ArenaActor || DeltaSeconds <= 0.0f)
     {
         return;
     }
 
     if (const bool ArenaIsBeingDestroyed
-        = ArenaPointer->IsActorBeingDestroyed())
+        = ArenaActor->IsActorBeingDestroyed())
     {
         SetActorTickEnabled(false);
         return;
@@ -142,38 +139,29 @@ void ASlitherGameMode::Tick(const float DeltaSeconds)
     const TArray<TWeakObjectPtr<ASlitherWormPawn>>& WormPawns
         = WormSpawnComponent->GetSpawnSlotPawns();
     WormSimulationComponent->UpdateSimulation(
-        DeltaSeconds, ArenaPointer, WormPawns);
-}
-
-ASlitherArena* ASlitherGameMode::GetArena() const
-{
-    ASlitherArena* ArenaPointer
-        = Arena.Get();
-    return ArenaPointer;
+        DeltaSeconds, ArenaActor, WormPawns);
 }
 
 TOptional<TPair<FTransform, int32>> ASlitherGameMode::TryGetSpawnTransform()
 {
-    const ASlitherArena* ArenaPointer = GetArena();
-    if (!ArenaPointer)
+    if (!ArenaActor)
     {
         InitializeArena();
-        ArenaPointer = GetArena();
     }
-    check(ArenaPointer);
+    check(ArenaActor);
 
     const TOptional<TPair<FTransform, int32>> OptionalSpawnResult
-        = WormSpawnComponent->TryGetSpawnTransform(ArenaPointer);
+        = WormSpawnComponent->TryGetSpawnTransform(ArenaActor);
 
     return OptionalSpawnResult;
 }
 
 void ASlitherGameMode::RestartPlayer(AController* NewPlayer)
 {
+    check(NewPlayer);
+
     const bool HasServerAuthority = HasAuthority();
     check(HasServerAuthority);
-
-    check(NewPlayer);
 
     const bool ControllerIsPlayer
         = NewPlayer->IsPlayerController();
@@ -188,19 +176,14 @@ void ASlitherGameMode::RestartPlayer(AController* NewPlayer)
     const TOptional<TPair<FTransform, int32>> OptionalSpawnResult
         = TryGetSpawnTransform();
 
-    if (const bool SpawnPositionIsAvailable
-            = OptionalSpawnResult.IsSet();
-        !SpawnPositionIsAvailable)
-    {
-        UE_LOG(SlitherLog, Warning,
-            TEXT("No free worm spawn position; player remains without a Pawn."));
-        return;
-    }
+    const bool SpawnPositionIsAvailable
+        = OptionalSpawnResult.IsSet();
 
-    const TPair<FTransform, int32>& SpawnResult
+    checkf(SpawnPositionIsAvailable,
+        TEXT("No free worm spawn position; player remains without a Pawn."));
+
+    const auto& [SpawnTransform, SpawnSlotIndex]
         = OptionalSpawnResult.GetValue();
-    const FTransform SpawnTransform = SpawnResult.Key;
-    const int32 SpawnSlotIndex = SpawnResult.Value;
 
     ASlitherPlayerState* WormPlayerState
         = NewPlayer->GetPlayerState<ASlitherPlayerState>();
@@ -231,8 +214,10 @@ void ASlitherGameMode::RestartPlayer(AController* NewPlayer)
     }
 
     const uint32 NewLifeId = WormPlayerState->BeginNextLife();
+
     const uint32 InitialSimulationFrame
         = WormSimulationComponent->GetSimulationFrame();
+
     WormPawn->InitializeLife(NewLifeId, InitialSimulationFrame);
 }
 
@@ -240,12 +225,15 @@ APawn* ASlitherGameMode::SpawnDefaultPawnAtTransform_Implementation(
     AController* NewPlayer,
     const FTransform& SpawnTransform)
 {
-    const bool HasServerAuthority = HasAuthority();
+    const bool HasServerAuthority
+        = HasAuthority();
     check(HasServerAuthority);
 
     check(NewPlayer);
 
-    UClass* PawnClass = GetDefaultPawnClassForController(NewPlayer);
+    UClass* PawnClass
+        = GetDefaultPawnClassForController(NewPlayer);
+
     ASlitherWormPawn* SpawnedPawn = WormSpawnComponent->SpawnWorm(
         NewPlayer, PawnClass, SpawnTransform);
 

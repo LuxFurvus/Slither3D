@@ -19,7 +19,7 @@ private:
     bool ArenaInitializationAttempted = false;
 
     UPROPERTY(Transient)
-    TObjectPtr<ASlitherArena> Arena = nullptr;
+    TObjectPtr<ASlitherArena> ArenaActor = nullptr;
 
     UPROPERTY()
     TObjectPtr<USlitherWormSimulationComponent> WormSimulationComponent = nullptr;
@@ -39,8 +39,6 @@ private:
     void InitializeArena();
 
     TOptional<TPair<FTransform, int32>> TryGetSpawnTransform();
-
-    ASlitherArena* GetArena() const;
 
     void StartPlay() override;
 
