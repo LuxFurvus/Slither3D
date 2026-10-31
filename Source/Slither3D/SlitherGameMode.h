@@ -34,12 +34,6 @@ private:
 
     void StartPlay() override;
 
-    void PostLogin(
-        APlayerController* NewPlayer) override;
-
-    void Logout(
-        AController* Exiting) override;
-
 public:
 
     ASlitherArena* GetArena() const;
