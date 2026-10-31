@@ -7,6 +7,8 @@
 
 
 class ACameraActor;
+class ASlitherArena;
+class ASlitherWormPawn;
 
 
 UCLASS()
@@ -15,7 +17,24 @@ class ASlitherPlayerController : public APlayerController
     GENERATED_BODY()
 private:
 
+    static constexpr double RayParallelTolerance = 0.000001;
+    static constexpr double DirectionZTolerance = 0.001;
+    static constexpr double MinimumDirectionLength = 0.99;
+    static constexpr double MaximumDirectionLength = 1.01;
+
     bool CameraHasTrackedPawn = false;
+
+    TWeakObjectPtr<ASlitherArena> InputArena;
+    TWeakObjectPtr<ASlitherWormPawn> InputPawn;
+
+    FVector LastAimDirection = FVector::ForwardVector;
+
+    uint32 InputLifeId = 0;
+    uint32 InputSequence = 0;
+
+    double InputSendAccumulator = 0.0;
+    double InputBudgetTime = -1.0;
+    double InputTokens = 0.0;
 
     UPROPERTY(Transient)
     TObjectPtr<ACameraActor> LocalCamera = nullptr;
@@ -52,6 +71,30 @@ private:
     void UpdateLocalCamera(
         const float DeltaSeconds);
 
+    void ResetLocalInput();
+
+    ASlitherArena* FindInputArena();
+
+    void UpdateLocalAim(
+        const ASlitherWormPawn* WormPawn);
+
+    void UpdateLocalInput(
+        const float DeltaSeconds);
+
+    bool ConsumeInputBudget(
+        const double InputTime);
+
+    static bool TryNormalizeAimDirection(
+        const FVector& AimDirection,
+        FVector& NormalizedDirection);
+
+    UFUNCTION(Server, Unreliable)
+    void ServerSubmitInput(
+        uint32 LifeId,
+        uint32 Sequence,
+        FVector AimDirection,
+        bool WantsBoost);
+
 protected:
 
     void BeginPlay() override;
@@ -60,6 +103,9 @@ protected:
         const EEndPlayReason::Type EndPlayReason) override;
 
 public:
+
+    void PlayerTick(
+        const float DeltaSeconds) override;
 
     void ReceivedPlayer() override;
 

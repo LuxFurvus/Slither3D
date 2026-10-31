@@ -231,6 +231,10 @@ void ASlitherGameMode::RestartPlayer(AController* NewPlayer)
     const FTransform SpawnTransform = SpawnResult.Key;
     const int32 SpawnSlotIndex = SpawnResult.Value;
 
+    ASlitherPlayerState* WormPlayerState
+        = NewPlayer->GetPlayerState<ASlitherPlayerState>();
+    check(WormPlayerState);
+
     APawn* SpawnedPawn = SpawnDefaultPawnAtTransform(NewPlayer, SpawnTransform);
     check(SpawnedPawn);
 
@@ -244,11 +248,19 @@ void ASlitherGameMode::RestartPlayer(AController* NewPlayer)
     NewPlayer->SetPawn(SpawnedPawn);
     FinishRestartPlayer(NewPlayer, SpawnRotation);
 
-    APawn* PossessedPawn = NewPlayer->GetPawn();
+    const APawn* PossessedPawn = NewPlayer->GetPawn();
     check(PossessedPawn == SpawnedPawn);
 
-    AController* PawnController = SpawnedPawn->GetController();
+    const AController* PawnController = SpawnedPawn->GetController();
     check(PawnController == NewPlayer);
+
+    if (PossessedPawn != SpawnedPawn || PawnController != NewPlayer)
+    {
+        return;
+    }
+
+    const uint32 NewLifeId = WormPlayerState->BeginNextLife();
+    WormPawn->InitializeLife(NewLifeId);
 }
 
 APawn* ASlitherGameMode::SpawnDefaultPawnAtTransform_Implementation(

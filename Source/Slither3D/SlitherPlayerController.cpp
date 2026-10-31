@@ -5,6 +5,7 @@
 #include "Camera/CameraComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "InputCoreTypes.h"
 #include "Logging/LogMacros.h"
 #include "Math/UnrealMathUtility.h"
 #include "Misc/AssertionMacros.h"
@@ -12,6 +13,7 @@
 #include "Slither3D.h"
 #include "SlitherArena.h"
 #include "SlitherWormPawn.h"
+#include "Settings/SlitherGameSettingsTypes.h"
 
 
 ASlitherPlayerController::ASlitherPlayerController()
@@ -204,9 +206,9 @@ void ASlitherPlayerController::UpdateLocalCamera(
         return;
     }
 
-    const bool ControllerIsLocal = IsLocalController();
-
-    if (!ControllerIsLocal)
+    if (const bool bIsControllerLocal
+            = IsLocalController();
+        !bIsControllerLocal)
     {
         return;
     }
@@ -218,32 +220,29 @@ void ASlitherPlayerController::UpdateLocalCamera(
         return;
     }
 
-    const bool CameraIsBeingDestroyed = CameraPointer->IsActorBeingDestroyed();
-
-    if (CameraIsBeingDestroyed)
+    if (const bool bIsCameraBeingDestroyed
+        = CameraPointer->IsActorBeingDestroyed())
     {
         return;
     }
 
-    AActor* CurrentViewTarget = GetViewTarget();
-
-    if (CurrentViewTarget != CameraPointer)
+    if (const AActor* CurrentViewTarget = GetViewTarget();
+        CurrentViewTarget != CameraPointer)
     {
         const FViewTargetTransitionParams TransitionParameters;
         SetViewTarget(CameraPointer, TransitionParameters);
     }
 
     APawn* CurrentPawn = GetPawn();
-    ASlitherWormPawn* WormPawn = Cast<ASlitherWormPawn>(CurrentPawn);
+    const ASlitherWormPawn* WormPawn = Cast<ASlitherWormPawn>(CurrentPawn);
 
     if (WormPawn == nullptr)
     {
         return;
     }
 
-    const bool PawnIsBeingDestroyed = WormPawn->IsActorBeingDestroyed();
-
-    if (PawnIsBeingDestroyed)
+    if (const bool bIsPawnBeingDestroyed
+        = WormPawn->IsActorBeingDestroyed())
     {
         return;
     }
@@ -276,6 +275,332 @@ void ASlitherPlayerController::UpdateLocalCamera(
     CameraHasTrackedPawn = true;
 }
 
+void ASlitherPlayerController::ResetLocalInput()
+{
+    InputPawn.Reset();
+    InputLifeId = 0;
+    InputSequence = 0;
+    InputSendAccumulator = 0.0;
+    LastAimDirection = FVector::ForwardVector;
+}
+
+ASlitherArena* ASlitherPlayerController::FindInputArena()
+{
+    if (ASlitherArena* ArenaPointer
+        = InputArena.Get())
+    {
+        return ArenaPointer;
+    }
+
+    const UWorld* ThisWorld = GetWorld();
+
+    if (!ThisWorld)
+    {
+        return nullptr;
+    }
+
+    ASlitherArena* FoundArena = nullptr;
+    int32 ArenaCount = 0;
+
+    for (TActorIterator<ASlitherArena> ArenaIterator(ThisWorld);
+        ArenaIterator; ++ArenaIterator)
+    {
+        ASlitherArena* CandidateArena = *ArenaIterator;
+
+        if (!CandidateArena)
+        {
+            continue;
+        }
+
+        const bool ArenaIsBeingDestroyed
+            = CandidateArena->IsActorBeingDestroyed();
+
+        if (ArenaIsBeingDestroyed)
+        {
+            continue;
+        }
+
+        FoundArena = CandidateArena;
+        ++ArenaCount;
+    }
+
+    if (ArenaCount != 1)
+    {
+        return nullptr;
+    }
+
+    InputArena = FoundArena;
+
+    return FoundArena;
+}
+
+void ASlitherPlayerController::UpdateLocalAim(
+    const ASlitherWormPawn* WormPawn)
+{
+    const ASlitherArena* ArenaPointer
+        = FindInputArena();
+
+    if (!ArenaPointer)
+    {
+        return;
+    }
+
+    FVector RayOrigin;
+    FVector RayDirection;
+    const bool RayWasDeprojected
+        = DeprojectMousePositionToWorld(RayOrigin, RayDirection);
+
+    if (!RayWasDeprojected)
+    {
+        return;
+    }
+
+    const FPlane GameplayPlane = ArenaPointer->GetGameplayPlane();
+    const FVector PlaneNormal = GameplayPlane.GetNormal();
+    const double RayDotNormal = FVector::DotProduct(RayDirection, PlaneNormal);
+
+    if (const double AbsoluteRayDotNormal
+            = FMath::Abs(RayDotNormal);
+        AbsoluteRayDotNormal <= RayParallelTolerance)
+    {
+        return;
+    }
+
+    const double OriginPlaneDistance = GameplayPlane.PlaneDot(RayOrigin);
+    const double RayDistance = -OriginPlaneDistance / RayDotNormal;
+
+    if (RayDistance < 0.0)
+    {
+        return;
+    }
+
+    const FVector RayOffset = RayDirection * RayDistance;
+    const FVector Intersection = RayOrigin + RayOffset;
+    const FVector HeadLocation = WormPawn->GetVisualHeadLocation();
+    FVector AimDirection = Intersection - HeadLocation;
+    AimDirection.Z = 0.0;
+
+    constexpr double AimDeadZoneSquared
+        = FSlitherSettingsMovement::AimDeadZone
+        * FSlitherSettingsMovement::AimDeadZone;
+
+    if (const double DirectionLengthSquared
+            = AimDirection.SizeSquared();
+        DirectionLengthSquared < AimDeadZoneSquared)
+    {
+        return;
+    }
+
+    if (const bool bIsDirectionNormalized
+            = AimDirection.Normalize();
+        !bIsDirectionNormalized)
+    {
+        return;
+    }
+
+    FVector NormalizedDirection;
+    const bool DirectionIsAcceptable
+        = TryNormalizeAimDirection(AimDirection, NormalizedDirection);
+
+    if (DirectionIsAcceptable)
+    {
+        LastAimDirection = NormalizedDirection;
+    }
+}
+
+void ASlitherPlayerController::UpdateLocalInput(
+    const float DeltaSeconds)
+{
+    if (const bool bIsControllerLocal
+            = IsLocalController();
+        !bIsControllerLocal)
+    {
+        return;
+    }
+
+    APawn* CurrentPawn = GetPawn();
+    ASlitherWormPawn* WormPawn = Cast<ASlitherWormPawn>(CurrentPawn);
+
+    if (!WormPawn)
+    {
+        ResetLocalInput();
+        return;
+    }
+
+    const bool PawnIsBeingDestroyed = WormPawn->IsActorBeingDestroyed();
+    const uint32 CurrentLifeId = WormPawn->GetLifeId();
+
+    if (PawnIsBeingDestroyed || CurrentLifeId == 0)
+    {
+        ResetLocalInput();
+        return;
+    }
+
+    const ASlitherWormPawn* PreviousPawn = InputPawn.Get();
+
+    if (PreviousPawn != WormPawn || InputLifeId != CurrentLifeId)
+    {
+        ResetLocalInput();
+        InputPawn = WormPawn;
+        InputLifeId = CurrentLifeId;
+        LastAimDirection = WormPawn->GetActorForwardVector();
+        LastAimDirection.Z = 0.0;
+        const bool DirectionWasNormalized = LastAimDirection.Normalize();
+
+        if (!DirectionWasNormalized)
+        {
+            LastAimDirection = FVector::ForwardVector;
+        }
+
+        InputSendAccumulator = FSlitherSettingsNetwork::InputSendInterval;
+    }
+    else
+    {
+        if (DeltaSeconds > 0.0f)
+        {
+            InputSendAccumulator += DeltaSeconds;
+        }
+    }
+
+    UpdateLocalAim(WormPawn);
+
+    constexpr double SendInterval = FSlitherSettingsNetwork::InputSendInterval;
+
+    if (InputSendAccumulator < SendInterval)
+    {
+        return;
+    }
+
+    InputSendAccumulator = FMath::Fmod(InputSendAccumulator, SendInterval);
+    ++InputSequence;
+
+    const bool WantsBoost = IsInputKeyDown(EKeys::LeftMouseButton);
+    ServerSubmitInput(InputLifeId, InputSequence, LastAimDirection, WantsBoost);
+}
+
+bool ASlitherPlayerController::ConsumeInputBudget(const double InputTime)
+{
+    constexpr double Capacity = FSlitherSettingsNetwork::InputBurstCapacity;
+
+    if (InputBudgetTime < 0.0)
+    {
+        InputBudgetTime = InputTime;
+        InputTokens = Capacity;
+    }
+
+    const double Elapsed = InputTime - InputBudgetTime;
+    const double RefilledTokens
+        = InputTokens + Elapsed * FSlitherSettingsNetwork::InputSendRate;
+    InputTokens = FMath::Clamp(RefilledTokens, 0.0, Capacity);
+    InputBudgetTime = InputTime;
+
+    if (InputTokens < 1.0)
+    {
+        return false;
+    }
+
+    InputTokens -= 1.0;
+
+    return true;
+}
+
+bool ASlitherPlayerController::TryNormalizeAimDirection(
+    const FVector& AimDirection,
+    FVector& NormalizedDirection)
+{
+    if (const double AbsoluteZ
+            = FMath::Abs(AimDirection.Z);
+        AbsoluteZ > DirectionZTolerance)
+    {
+        return false;
+    }
+
+    constexpr double MinimumLengthSquared
+        = MinimumDirectionLength * MinimumDirectionLength;
+    constexpr double MaximumLengthSquared
+        = MaximumDirectionLength * MaximumDirectionLength;
+    const double LengthSquared
+        = AimDirection.X * AimDirection.X + AimDirection.Y * AimDirection.Y;
+
+    if (LengthSquared < MinimumLengthSquared
+        || LengthSquared > MaximumLengthSquared)
+    {
+        return false;
+    }
+
+    NormalizedDirection = AimDirection;
+    NormalizedDirection.Z = 0.0;
+    const bool DirectionWasNormalized = NormalizedDirection.Normalize();
+
+    return DirectionWasNormalized;
+}
+
+void ASlitherPlayerController::ServerSubmitInput_Implementation(
+    const uint32 LifeId,
+    const uint32 Sequence,
+    const FVector AimDirection,
+    const bool WantsBoost)
+{
+    if (const bool HasServerAuthority = HasAuthority();
+        !HasServerAuthority)
+    {
+        return;
+    }
+
+    const UWorld* ThisWorld = GetWorld();
+
+    if (!ThisWorld)
+    {
+        return;
+    }
+
+    const double InputTime = ThisWorld->GetTimeSeconds();
+
+    if (const bool HasInputBudget
+            = ConsumeInputBudget(InputTime);
+        !HasInputBudget)
+    {
+        return;
+    }
+
+    APawn* CurrentPawn = GetPawn();
+    ASlitherWormPawn* WormPawn = Cast<ASlitherWormPawn>(CurrentPawn);
+
+    if (!WormPawn)
+    {
+        return;
+    }
+
+    const AController* PawnController = WormPawn->GetController();
+    const AActor* PawnOwner = WormPawn->GetOwner();
+    const bool PawnIsBeingDestroyed = WormPawn->IsActorBeingDestroyed();
+    const uint32 CurrentLifeId = WormPawn->GetLifeId();
+
+    const bool bIsTimeToStop
+        = PawnController != this
+        || PawnOwner != this
+        || PawnIsBeingDestroyed
+        || CurrentLifeId == 0
+        || LifeId != CurrentLifeId;
+
+    if (bIsTimeToStop)
+    {
+        return;
+    }
+
+    FVector NormalizedDirection;
+    const bool DirectionIsAcceptable
+        = TryNormalizeAimDirection(AimDirection, NormalizedDirection);
+
+    if (!DirectionIsAcceptable)
+    {
+        return;
+    }
+
+    WormPawn->SubmitInput(
+        LifeId, Sequence, NormalizedDirection, WantsBoost, InputTime);
+}
+
 void ASlitherPlayerController::BeginPlay()
 {
     Super::BeginPlay();
@@ -290,6 +615,9 @@ void ASlitherPlayerController::EndPlay(
     LocalCamera = nullptr;
     CameraHasTrackedPawn = false;
 
+    ResetLocalInput();
+    InputArena.Reset();
+
     if (CameraPointer)
     {
         if (const bool CameraIsBeingDestroyed
@@ -303,6 +631,13 @@ void ASlitherPlayerController::EndPlay(
     Super::EndPlay(EndPlayReason);
 }
 
+void ASlitherPlayerController::PlayerTick(const float DeltaSeconds)
+{
+    Super::PlayerTick(DeltaSeconds);
+
+    UpdateLocalInput(DeltaSeconds);
+}
+
 void ASlitherPlayerController::ReceivedPlayer()
 {
     Super::ReceivedPlayer();
@@ -310,7 +645,7 @@ void ASlitherPlayerController::ReceivedPlayer()
     InitializeLocalPresentation();
 }
 
-void ASlitherPlayerController::UpdateCameraManager(float DeltaSeconds)
+void ASlitherPlayerController::UpdateCameraManager(const float DeltaSeconds)
 {
     UpdateLocalCamera(DeltaSeconds);
 
