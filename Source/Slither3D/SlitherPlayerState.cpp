@@ -1,4 +1,5 @@
-﻿#include "SlitherPlayerState.h"
+﻿
+#include "SlitherPlayerState.h"
 
 
 uint32 ASlitherPlayerState::GetLifeId() const
@@ -8,9 +9,9 @@ uint32 ASlitherPlayerState::GetLifeId() const
 
 uint32 ASlitherPlayerState::BeginNextLife()
 {
-    const bool HasServerAuthority = HasAuthority();
-
-    if (!HasServerAuthority)
+    if (const bool HasServerAuthority
+            = HasAuthority();
+        !HasServerAuthority)
     {
         return LifeId;
     }
