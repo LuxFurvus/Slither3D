@@ -1,11 +1,13 @@
 
 #include "SlitherWormVisualComponent.h"
 
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
 #include "EngineGlobals.h"
 
+#include "SlitherBodyComponent.h"
 #include "Slither3D/SlitherGameState.h"
 #include "Slither3D/Settings/SlitherGameSettingsTypes.h"
 
@@ -51,19 +53,31 @@ void USlitherWormVisualComponent::TickComponent(
 
 void USlitherWormVisualComponent::InitializeVisualComponents(
     USceneComponent* InWormRoot,
-    UStaticMeshComponent* InHeadMesh)
+    UStaticMeshComponent* InHeadMesh,
+    UInstancedStaticMeshComponent* InBodyMesh,
+    USlitherBodyComponent* InWormBodyComponent)
 {
     check(InWormRoot);
     check(InHeadMesh);
+    check(InBodyMesh);
+    check(InWormBodyComponent);
 
     WormRoot = InWormRoot;
     HeadMesh = InHeadMesh;
+    BodyMesh = InBodyMesh;
+    WormBodyComponent = InWormBodyComponent;
 }
 
 void USlitherWormVisualComponent::InitializeVisualState()
 {
     const AActor* OwnerActor = GetOwner();
     check(OwnerActor);
+    const ENetMode NetMode = OwnerActor->GetNetMode();
+
+    if (NetMode == NM_DedicatedServer)
+    {
+        return;
+    }
 
     const FVector HeadLocation = OwnerActor->GetActorLocation();
     const FVector HeadDirection = OwnerActor->GetActorForwardVector();
@@ -94,12 +108,34 @@ FVector USlitherWormVisualComponent::GetVisualHeadLocation() const
 void USlitherWormVisualComponent::ResetForLife(
     const uint32 LifeId)
 {
-    if (BufferedLifeId != LifeId)
+    if (BufferedLifeId != LifeId || LifeId == 0)
     {
         SnapshotBuffer.Reset();
+        PendingBodyTransforms.Reset();
+        HasAcceptedSnapshot = false;
+        HasRenderedState = false;
+        LastRenderedHeadDistance = 0.0;
         BufferedLifeId = LifeId;
         LastVisualUpdateFrame = MAX_uint64;
         LastRenderTime = -1.0;
+
+        const AActor* OwnerActor = GetOwner();
+        check(OwnerActor);
+        const ENetMode NetMode = OwnerActor->GetNetMode();
+
+        if (NetMode != NM_DedicatedServer)
+        {
+            if (HeadMesh)
+            {
+                HeadMesh->SetVisibility(false);
+            }
+
+            if (BodyMesh)
+            {
+                BodyMesh->SetVisibility(false);
+                BodyMesh->ClearInstances();
+            }
+        }
     }
 }
 
@@ -108,20 +144,23 @@ bool USlitherWormVisualComponent::TryBufferSnapshot(
 {
     ResetForLife(Snapshot.LifeId);
 
-    const int32 SnapshotCount = SnapshotBuffer.Num();
-
-    if (SnapshotCount > 0)
+    if (HasAcceptedSnapshot)
     {
-        const FSlitherWormSnapshot& LastSnapshot = SnapshotBuffer[SnapshotCount - 1];
-        const uint32 FrameDelta = Snapshot.SimulationFrame - LastSnapshot.SimulationFrame;
+        const uint32 FrameDelta =
+            Snapshot.SimulationFrame - LastAcceptedSnapshot.SimulationFrame;
 
         if (FrameDelta == 0 || FrameDelta > 0x7FFFFFFFu
-            || Snapshot.ServerTime <= LastSnapshot.ServerTime)
+            || Snapshot.ServerTime <= LastAcceptedSnapshot.ServerTime
+            || Snapshot.HeadPathDistance < LastAcceptedSnapshot.HeadPathDistance
+            || Snapshot.RequiredPathPointSequence
+                < LastAcceptedSnapshot.RequiredPathPointSequence)
         {
             return false;
         }
     }
 
+    LastAcceptedSnapshot = Snapshot;
+    HasAcceptedSnapshot = true;
     SnapshotBuffer.Add(Snapshot);
 
     const int32 NewCount = SnapshotBuffer.Num();
@@ -132,10 +171,102 @@ bool USlitherWormVisualComponent::TryBufferSnapshot(
         SnapshotBuffer.RemoveAt(0, ExcessCount, EAllowShrinking::No);
     }
 
-    if (SnapshotCount == 0)
+    DiscardObsoleteSnapshots();
+    TrimBodyHistory();
+
+    return true;
+}
+
+void USlitherWormVisualComponent::DiscardObsoleteSnapshots()
+{
+    if (!WormBodyComponent)
     {
-        ApplyVisualTransform(Snapshot.HeadLocation, Snapshot.HeadDirection);
+        return;
     }
+
+    int32 SnapshotIndex = 0;
+    int32 SnapshotCount = SnapshotBuffer.Num();
+
+    while (SnapshotIndex < SnapshotCount)
+    {
+        const bool SnapshotIsObsolete =
+            WormBodyComponent->IsSnapshotObsolete(SnapshotBuffer[SnapshotIndex]);
+
+        if (SnapshotIsObsolete)
+        {
+            SnapshotBuffer.RemoveAt(
+                SnapshotIndex, 1, EAllowShrinking::No);
+            --SnapshotCount;
+        }
+        else
+        {
+            ++SnapshotIndex;
+        }
+    }
+}
+
+void USlitherWormVisualComponent::TrimBodyHistory() const
+{
+    if (!WormBodyComponent)
+    {
+        return;
+    }
+
+    const double BodyLength = WormBodyComponent->GetBodyLength();
+    double MinimumDistance = MAX_dbl;
+
+    if (HasRenderedState)
+    {
+        MinimumDistance = LastRenderedHeadDistance - BodyLength;
+    }
+
+    const int32 SnapshotCount = SnapshotBuffer.Num();
+
+    if (SnapshotCount > 0)
+    {
+        const double FirstTailDistance =
+            SnapshotBuffer[0].HeadPathDistance - BodyLength;
+        MinimumDistance = FMath::Min(MinimumDistance, FirstTailDistance);
+    }
+
+    if (MinimumDistance < MAX_dbl)
+    {
+        WormBodyComponent->TrimCachedPath(MinimumDistance);
+    }
+}
+
+bool USlitherWormVisualComponent::ApplyVisualState(
+    const FVector& HeadLocation,
+    const FVector& HeadDirection) const
+{
+    const FTransform PreviousVisualTransform = WormRoot->GetComponentTransform();
+    ApplyVisualTransform(HeadLocation, HeadDirection);
+
+    const int32 InstanceCount = BodyMesh->GetInstanceCount();
+    const int32 SegmentCount = PendingBodyTransforms.Num();
+
+    if (InstanceCount != SegmentCount)
+    {
+        BodyMesh->ClearInstances();
+
+        for (const FTransform& SegmentTransform : PendingBodyTransforms)
+        {
+            BodyMesh->AddInstance(SegmentTransform, true);
+        }
+    }
+
+    const bool TransformsUpdated = BodyMesh->BatchUpdateInstancesTransforms(
+        0, PendingBodyTransforms, true, true, true);
+
+    if (!TransformsUpdated)
+    {
+        WormRoot->SetWorldTransform(
+            PreviousVisualTransform, false, nullptr, ETeleportType::None);
+        return false;
+    }
+
+    HeadMesh->SetVisibility(true);
+    BodyMesh->SetVisibility(true);
 
     return true;
 }
@@ -151,9 +282,12 @@ void USlitherWormVisualComponent::UpdateVisualState()
         return;
     }
 
-    int32 SnapshotCount = SnapshotBuffer.Num();
+    LastVisualUpdateFrame = GFrameCounter;
+    DiscardObsoleteSnapshots();
 
-    if (SnapshotCount == 0)
+    const int32 SnapshotCount = SnapshotBuffer.Num();
+
+    if (SnapshotCount == 0 || !WormBodyComponent || !BodyMesh)
     {
         return;
     }
@@ -165,8 +299,8 @@ void USlitherWormVisualComponent::UpdateVisualState()
         return;
     }
 
-    const ASlitherGameState* SlitherGameState
-        = ThisWorld->GetGameState<ASlitherGameState>();
+    const ASlitherGameState* SlitherGameState =
+        ThisWorld->GetGameState<ASlitherGameState>();
 
     if (!SlitherGameState)
     {
@@ -174,35 +308,30 @@ void USlitherWormVisualComponent::UpdateVisualState()
     }
 
     const double ServerNow = SlitherGameState->GetServerWorldTimeSeconds();
-    const double TargetTime = ServerNow - FSlitherSettingsNetwork::ClientInterpolationDelay;
+    const double TargetTime =
+        ServerNow - FSlitherSettingsNetwork::ClientInterpolationDelay;
     const double RenderTime = FMath::Max(TargetTime, LastRenderTime);
-    LastRenderTime = RenderTime;
-    LastVisualUpdateFrame = GFrameCounter;
+    int32 FirstIndex = 0;
 
-    while (SnapshotCount > 2 && SnapshotBuffer[1].ServerTime <= RenderTime)
+    while (FirstIndex + 1 < SnapshotCount
+        && SnapshotBuffer[FirstIndex + 1].ServerTime <= RenderTime)
     {
-        SnapshotBuffer.RemoveAt(0, 1, EAllowShrinking::No);
-        --SnapshotCount;
+        ++FirstIndex;
     }
 
-    const FSlitherWormSnapshot& FirstSnapshot = SnapshotBuffer[0];
-
-    if (SnapshotCount == 1 || RenderTime <= FirstSnapshot.ServerTime)
-    {
-        ApplyVisualTransform(FirstSnapshot.HeadLocation, FirstSnapshot.HeadDirection);
-        return;
-    }
-
-    const FSlitherWormSnapshot& SecondSnapshot = SnapshotBuffer[1];
-
-    if (RenderTime >= SecondSnapshot.ServerTime)
-    {
-        ApplyVisualTransform(SecondSnapshot.HeadLocation, SecondSnapshot.HeadDirection);
-        return;
-    }
-
+    const int32 SecondIndex = FMath::Min(FirstIndex + 1, SnapshotCount - 1);
+    const FSlitherWormSnapshot& FirstSnapshot = SnapshotBuffer[FirstIndex];
+    const FSlitherWormSnapshot& SecondSnapshot = SnapshotBuffer[SecondIndex];
     const double Interval = SecondSnapshot.ServerTime - FirstSnapshot.ServerTime;
-    const double Alpha = (RenderTime - FirstSnapshot.ServerTime) / Interval;
+    double Alpha = 0.0;
+
+    if (Interval > 0.0)
+    {
+        const double TimeFraction =
+            (RenderTime - FirstSnapshot.ServerTime) / Interval;
+        Alpha = FMath::Clamp(TimeFraction, 0.0, 1.0);
+    }
+
     const FVector HeadLocation = FMath::Lerp(
         FirstSnapshot.HeadLocation, SecondSnapshot.HeadLocation, Alpha);
     const FRotator FirstRotation = FirstSnapshot.HeadDirection.Rotation();
@@ -212,7 +341,39 @@ void USlitherWormVisualComponent::UpdateVisualState()
     const double HeadYaw = FirstRotation.Yaw + YawDelta * Alpha;
     const FRotator HeadRotation(0.0, HeadYaw, 0.0);
     const FVector HeadDirection = HeadRotation.Vector();
+    const double RenderPathDistance = FMath::Lerp(
+        FirstSnapshot.HeadPathDistance, SecondSnapshot.HeadPathDistance, Alpha);
+    const uint64 RequiredPathPointSequence = Alpha > 0.0
+        ? SecondSnapshot.RequiredPathPointSequence
+        : FirstSnapshot.RequiredPathPointSequence;
 
-    ApplyVisualTransform(HeadLocation, HeadDirection);
+    const bool BodyIsReady = WormBodyComponent->TryBuildVisualBody(
+        HeadLocation, HeadDirection, RenderPathDistance,
+        RequiredPathPointSequence, PendingBodyTransforms);
+
+    if (!BodyIsReady)
+    {
+        return;
+    }
+
+    const bool VisualStateApplied = ApplyVisualState(
+        HeadLocation, HeadDirection);
+
+    if (!VisualStateApplied)
+    {
+        return;
+    }
+
+    LastRenderTime = FMath::Lerp(
+        FirstSnapshot.ServerTime, SecondSnapshot.ServerTime, Alpha);
+    LastRenderedHeadDistance = RenderPathDistance;
+    HasRenderedState = true;
+
+    if (FirstIndex > 0)
+    {
+        SnapshotBuffer.RemoveAt(0, FirstIndex, EAllowShrinking::No);
+    }
+
+    TrimBodyHistory();
 }
 

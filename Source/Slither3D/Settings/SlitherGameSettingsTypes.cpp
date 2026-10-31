@@ -134,3 +134,25 @@ static_assert(
     FSlitherSettingsFood::DeathFoodMassFraction <= 0.0f
         || FSlitherSettingsFood::MaxDeathFoodCount > 0,
     "Positive DeathFoodMassFraction requires positive MaxDeathFoodCount.");
+
+static_assert(
+    FSlitherSettingsBody::PathSampleDistance > 0.0f
+        && FSlitherSettingsBody::SegmentSpacing
+            >= FSlitherSettingsBody::PathSampleDistance,
+    "Body spacing must cover a positive path sample interval.");
+
+static_assert(
+    FSlitherSettingsBody::HistoryReserveDistance >= 0.0
+        && FSlitherSettingsBody::UnitSphereRadius > 0.0,
+    "Body history reserve and sphere radius must be valid.");
+
+static_assert(
+    FSlitherSettingsGrowth::InitialElementCount > 1
+        && FSlitherSettingsGrowth::MaxElementCount
+            >= FSlitherSettingsGrowth::InitialElementCount,
+    "Worm element limits must include a head and body.");
+
+static_assert(
+    FSlitherSettingsBody::MaxClientPathPointCount
+        >= FSlitherSettingsGrowth::MaxServerPathPointCount,
+    "Client path cache must fit the complete server history.");

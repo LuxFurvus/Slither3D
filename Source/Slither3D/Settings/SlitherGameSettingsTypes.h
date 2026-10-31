@@ -78,6 +78,12 @@ public:
     static constexpr float SegmentSpacing = 50.0f;
 
     static constexpr float PathSampleDistance = 25.0f;
+
+    static constexpr double UnitSphereRadius = 50.0;
+
+    static constexpr double HistoryReserveDistance = 500.0;
+
+    static constexpr int32 MaxClientPathPointCount = 512;
 };
 
 struct FSlitherSettingsGrowth
@@ -93,6 +99,16 @@ public:
     static constexpr float LengthPerMassUnit = 5.0f;
 
     static constexpr int32 MaxMass = 1300;
+
+    static constexpr double InitialBodyLength
+        = (InitialElementCount - 1) * FSlitherSettingsBody::SegmentSpacing;
+
+    static constexpr double MaxBodyLength
+        = (MaxElementCount - 1) * FSlitherSettingsBody::SegmentSpacing;
+
+    static constexpr int32 MaxServerPathPointCount = static_cast<int32>(
+        (MaxBodyLength + FSlitherSettingsBody::HistoryReserveDistance)
+        / FSlitherSettingsBody::PathSampleDistance) + 2;
 };
 
 struct FSlitherSettingsFood

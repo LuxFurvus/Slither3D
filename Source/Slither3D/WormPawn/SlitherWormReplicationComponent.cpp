@@ -4,6 +4,7 @@
 #include "Net/UnrealNetwork.h"
 
 #include "SlitherWormPawn.h"
+#include "SlitherBodyComponent.h"
 
 
 USlitherWormReplicationComponent::USlitherWormReplicationComponent()
@@ -46,12 +47,24 @@ void USlitherWormReplicationComponent::PublishSnapshot(
         }
     }
 
+    const USlitherBodyComponent* BodyComponent = WormPawn->GetBodyComponent();
+    check(BodyComponent);
+    const uint64 RequiredPathPointSequence
+        = BodyComponent->GetLastPathPointSequence();
+
+    if (RequiredPathPointSequence == 0)
+    {
+        return;
+    }
+
     LatestSnapshot.LifeId = LifeId;
     LatestSnapshot.SimulationFrame = SimulationFrame;
     LatestSnapshot.ServerTime = ServerTime;
     LatestSnapshot.HeadLocation = WormPawn->GetActorLocation();
     LatestSnapshot.HeadDirection = WormPawn->GetActorForwardVector();
     LatestSnapshot.Speed = CurrentSpeed;
+    LatestSnapshot.HeadPathDistance = BodyComponent->GetHeadPathDistance();
+    LatestSnapshot.RequiredPathPointSequence = RequiredPathPointSequence;
 
     if (const ENetMode NetMode
             = WormPawn->GetNetMode();
@@ -77,9 +90,15 @@ void USlitherWormReplicationComponent::ReceiveSnapshot(const FSlitherWormSnapsho
     const bool DirectionHasInvalidNumbers = Snapshot.HeadDirection.ContainsNaN();
     const bool DirectionIsNormalized = Snapshot.HeadDirection.IsNormalized();
     const double AbsoluteZ = FMath::Abs(Snapshot.HeadDirection.Z);
+    const bool DistanceIsFinite = FMath::IsFinite(Snapshot.HeadPathDistance);
+    const bool TimeIsFinite = FMath::IsFinite(Snapshot.ServerTime);
+    const bool SpeedIsFinite = FMath::IsFinite(Snapshot.Speed);
 
     if (LocationHasInvalidNumbers || DirectionHasInvalidNumbers
-        || !DirectionIsNormalized
+        || !DirectionIsNormalized || !DistanceIsFinite
+        || !TimeIsFinite || !SpeedIsFinite
+        || Snapshot.HeadPathDistance < 0.0
+        || Snapshot.RequiredPathPointSequence == 0
         || AbsoluteZ > UE_SMALL_NUMBER || Snapshot.Speed < 0.0f)
     {
         return;

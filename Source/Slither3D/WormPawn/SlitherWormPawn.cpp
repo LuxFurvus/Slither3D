@@ -1,6 +1,7 @@
 ﻿
 #include "SlitherWormPawn.h"
 
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -9,6 +10,7 @@
 #include "Net/UnrealNetwork.h"
 #include "UObject/ConstructorHelpers.h"
 
+#include "SlitherBodyComponent.h"
 #include "SlitherWormMovementComponent.h"
 #include "SlitherWormReplicationComponent.h"
 #include "SlitherWormVisualComponent.h"
@@ -60,9 +62,21 @@ ASlitherWormPawn::ASlitherWormPawn()
     HeadMesh->SetEnableGravity(false);
     HeadMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     HeadMesh->SetGenerateOverlapEvents(false);
+    HeadMesh->SetVisibility(false);
+
+    BodyMesh
+        = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("BodyMesh"));
+    BodyMesh->SetupAttachment(WormRoot);
+    BodyMesh->SetSimulatePhysics(false);
+    BodyMesh->SetEnableGravity(false);
+    BodyMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    BodyMesh->SetGenerateOverlapEvents(false);
+    BodyMesh->SetCanEverAffectNavigation(false);
+    BodyMesh->SetIsReplicated(false);
+    BodyMesh->SetVisibility(false);
 
     constexpr double HeadScaleFactor
-        = HeadRadius / UnitSphereRadius;
+        = HeadRadius / FSlitherSettingsBody::UnitSphereRadius;
 
     const FVector HeadScale(HeadScaleFactor);
 
@@ -77,6 +91,11 @@ ASlitherWormPawn::ASlitherWormPawn()
     UStaticMesh* SphereMesh = SphereMeshFinder.Object;
 
     HeadMesh->SetStaticMesh(SphereMesh);
+    BodyMesh->SetStaticMesh(SphereMesh);
+
+    WormBodyComponent
+        = CreateDefaultSubobject<USlitherBodyComponent>(
+            TEXT("WormBodyComponent"));
 
     WormMovementComponent
         = CreateDefaultSubobject<USlitherWormMovementComponent>(
@@ -104,6 +123,13 @@ uint32 ASlitherWormPawn::GetLifeId() const
     return LifeId;
 }
 
+USlitherBodyComponent* ASlitherWormPawn::GetBodyComponent() const
+{
+    USlitherBodyComponent* BodyComponent = WormBodyComponent.Get();
+
+    return BodyComponent;
+}
+
 const FSlitherWormInputState& ASlitherWormPawn::GetInputState() const
 {
     const FSlitherWormInputState& InputState
@@ -125,6 +151,11 @@ void ASlitherWormPawn::InitializeLife(
 
     LifeId = NewLifeId;
     ResetInputState();
+
+    const FVector HeadLocation = GetActorLocation();
+    const FVector HeadDirection = GetActorForwardVector();
+    WormBodyComponent->InitializeLife(LifeId, HeadLocation, HeadDirection);
+    WormVisualComponent->ResetForLife(LifeId);
 
     if (const UWorld* ThisWorld = GetWorld())
     {
@@ -155,8 +186,19 @@ void ASlitherWormPawn::SimulateMovement(
     const double StepSeconds,
     const double ServerTime) const
 {
+    const bool HasServerAuthority = HasAuthority();
+
+    if (!HasServerAuthority)
+    {
+        return;
+    }
+
+    const FVector PreviousHeadLocation = GetActorLocation();
     WormMovementComponent->SimulateMovement(
         Arena, StepSeconds, ServerTime);
+    const FVector CurrentHeadLocation = GetActorLocation();
+    WormBodyComponent->RecordHeadMovement(
+        PreviousHeadLocation, CurrentHeadLocation);
 }
 
 void ASlitherWormPawn::PublishSnapshot(
@@ -171,6 +213,7 @@ void ASlitherWormPawn::PublishSnapshot(
 
 void ASlitherWormPawn::OnRep_LifeId() const
 {
+    WormBodyComponent->ResetForLife(LifeId);
     WormVisualComponent->ResetForLife(LifeId);
     WormReplicationComponent->ProcessLatestSnapshot();
 }
@@ -179,13 +222,15 @@ void ASlitherWormPawn::PostInitializeComponents()
 {
     Super::PostInitializeComponents();
 
-    WormVisualComponent->InitializeVisualComponents(WormRoot, HeadMesh);
+    WormVisualComponent->InitializeVisualComponents(
+        WormRoot, HeadMesh, BodyMesh, WormBodyComponent);
 }
 
 void ASlitherWormPawn::BeginPlay()
 {
     Super::BeginPlay();
 
+    WormBodyComponent->ResetForLife(LifeId);
     WormVisualComponent->InitializeVisualState();
     WormReplicationComponent->ProcessLatestSnapshot();
 }

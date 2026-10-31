@@ -30,6 +30,12 @@ public:
 
     UPROPERTY()
     float Speed = 0.0f;
+
+    UPROPERTY()
+    double HeadPathDistance = 0.0;
+
+    UPROPERTY()
+    uint64 RequiredPathPointSequence = 0;
 };
 
 

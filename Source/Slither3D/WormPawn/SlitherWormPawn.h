@@ -8,6 +8,8 @@
 #include "SlitherWormPawn.generated.h"
 
 class ASlitherArena;
+class USlitherBodyComponent;
+class UInstancedStaticMeshComponent;
 class USlitherWormMovementComponent;
 class USlitherWormReplicationComponent;
 class USlitherWormVisualComponent;
@@ -23,8 +25,6 @@ class ASlitherWormPawn : public APawn
 
 private:
 
-    static constexpr double UnitSphereRadius = 50.0;
-
     UPROPERTY(ReplicatedUsing = OnRep_LifeId)
     uint32 LifeId = 0;
 
@@ -36,6 +36,12 @@ private:
 
     UPROPERTY(VisibleAnywhere, Category = "Worm")
     TObjectPtr<UStaticMeshComponent> HeadMesh = nullptr;
+
+    UPROPERTY(VisibleAnywhere, Category = "Worm")
+    TObjectPtr<UInstancedStaticMeshComponent> BodyMesh = nullptr;
+
+    UPROPERTY()
+    TObjectPtr<USlitherBodyComponent> WormBodyComponent = nullptr;
 
     UPROPERTY()
     TObjectPtr<USlitherWormMovementComponent> WormMovementComponent = nullptr;
@@ -64,6 +70,8 @@ public:
     FVector GetVisualHeadLocation() const;
 
     uint32 GetLifeId() const;
+
+    USlitherBodyComponent* GetBodyComponent() const;
 
     const FSlitherWormInputState& GetInputState() const;
 
