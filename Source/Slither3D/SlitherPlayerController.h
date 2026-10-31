@@ -7,8 +7,8 @@
 
 
 class ACameraActor;
-class ASlitherArena;
-class ASlitherWormPawn;
+class USlitherPlayerInputComponent;
+class USlitherPlayerServerComponent;
 
 
 UCLASS()
@@ -17,26 +17,13 @@ class ASlitherPlayerController : public APlayerController
     GENERATED_BODY()
 private:
 
-    static constexpr double RayParallelTolerance = 0.000001;
-    static constexpr double DirectionZTolerance = 0.001;
-    static constexpr double MinimumDirectionLength = 0.99;
-    static constexpr double MaximumDirectionLength = 1.01;
-
     bool CameraHasTrackedPawn = false;
-    bool BoostRequiresRelease = true;
-    bool LocalWantsBoost = false;
 
-    TWeakObjectPtr<ASlitherArena> InputArena;
-    TWeakObjectPtr<ASlitherWormPawn> InputPawn;
+    UPROPERTY()
+    TObjectPtr<USlitherPlayerInputComponent> PlayerInputComponent = nullptr;
 
-    FVector LastAimDirection = FVector::ForwardVector;
-
-    uint32 InputLifeId = 0;
-    uint32 InputSequence = 0;
-
-    double InputSendAccumulator = 0.0;
-    double InputBudgetTime = -1.0;
-    double InputTokens = 0.0;
+    UPROPERTY()
+    TObjectPtr<USlitherPlayerServerComponent> PlayerServerComponent = nullptr;
 
     UPROPERTY(Transient)
     TObjectPtr<ACameraActor> LocalCamera = nullptr;
@@ -68,36 +55,8 @@ private:
 
     ACameraActor* CreateLocalCamera();
 
-    void ConfigureLocalInput();
-
     void UpdateLocalCamera(
         const float DeltaSeconds);
-
-    bool HasLocalInputFocus() const;
-
-    void ResetLocalInput();
-
-    ASlitherArena* FindInputArena();
-
-    void UpdateLocalAim(
-        const ASlitherWormPawn* WormPawn);
-
-    void UpdateLocalInput(
-        const float DeltaSeconds);
-
-    bool ConsumeInputBudget(
-        const double InputTime);
-
-    static bool TryNormalizeAimDirection(
-        const FVector& AimDirection,
-        FVector& NormalizedDirection);
-
-    UFUNCTION(Server, Unreliable)
-    void ServerSubmitInput(
-        uint32 LifeId,
-        uint32 Sequence,
-        FVector AimDirection,
-        bool WantsBoost);
 
 protected:
 
