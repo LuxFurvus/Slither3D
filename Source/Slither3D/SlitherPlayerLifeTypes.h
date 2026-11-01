@@ -10,6 +10,7 @@ UENUM()
 enum class ESlitherLifeState : uint8
 {
     WaitingForSpawn,
+    ReadyToStart,
     Alive,
     Dead
 };
@@ -32,7 +33,7 @@ public:
     int32 Kills = 0;
 
     UPROPERTY()
-    ESlitherLifeState State = ESlitherLifeState::WaitingForSpawn;
+    ESlitherLifeState State = ESlitherLifeState::ReadyToStart;
 
     UPROPERTY()
     double SpawnServerTime = -1.0;
