@@ -259,14 +259,6 @@ TOptional<FTransform> USlitherWormSpawnComponent::TryGetSpawnTransform(
     }
 
     const FBox2D Bounds = Arena->GetPlayableBounds();
-    const bool InvalidMinimum = Bounds.Min.ContainsNaN();
-    const bool InvalidMaximum = Bounds.Max.ContainsNaN();
-
-    if (InvalidMinimum || InvalidMaximum)
-    {
-        UE_LOG(SlitherLog, Error, TEXT("Cannot spawn: arena bounds are invalid."));
-        return {};
-    }
 
     const FVector2D ArenaCenter = Bounds.GetCenter();
     constexpr double Margin = FSlitherSettingsBody::HeadRadius

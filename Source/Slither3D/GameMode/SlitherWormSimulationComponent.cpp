@@ -313,7 +313,8 @@ void USlitherWormSimulationComponent::UpdateSimulation(
         return;
     }
 
-    const bool Authority = OwnerActor->HasAuthority();
+    const bool Authority
+        = OwnerActor->HasAuthority();
 
     if (!Authority || !Arena || !FoodManager || !CollisionManager
         || !SpawnManager || DeltaSeconds <= 0.0f)
