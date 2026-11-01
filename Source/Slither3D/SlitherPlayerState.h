@@ -28,15 +28,18 @@ public:
 
     int32 GetKills() const;
 
-    bool TryEndLife(const uint32 ExpectedLifeId);
+    bool TryEndLife(
+        const uint32 ExpectedLifeId);
 
     void FinalizeLifeDeath(
         const uint32 ExpectedLifeId,
         const double ServerTime);
 
-    void AddKill(const uint32 ExpectedLifeId);
+    void AddKill(
+        const uint32 ExpectedLifeId);
 
-    int32 AddMass(const int32 Nutrition);
+    int32 AddMass(
+        const int32 Nutrition);
 
     void GetLifetimeReplicatedProps(
         TArray<FLifetimeProperty>& OutLifetimeProps) const override;
@@ -55,7 +58,11 @@ public:
         const uint32 ExpectedLifeId,
         const double SpawnServerTime);
 
-    double GetLifeDuration(const double ServerTime) const;
+    double GetLifeDuration(
+        const double ServerTime) const;
 
-    double GetRespawnRemaining(const double ServerTime) const;
+    double GetRespawnRemaining(
+        const double ServerTime) const;
+
+    bool TryQueueFirstSpawn();
 };
