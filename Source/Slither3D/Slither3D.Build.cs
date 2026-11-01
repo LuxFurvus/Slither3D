@@ -14,7 +14,8 @@ public class Slither3D : ModuleRules
             "Engine",
             "NetCore",
             "InputCore",
-            "EnhancedInput"
+            "EnhancedInput",
+            "UMG",
         });
 
         PrivateDependencyModuleNames.AddRange(new string[] {  });
