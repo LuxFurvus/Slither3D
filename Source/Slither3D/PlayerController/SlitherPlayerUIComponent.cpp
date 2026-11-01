@@ -29,11 +29,6 @@ bool USlitherPlayerUIComponent::CanStartGame() const
     return {};
 }
 
-void USlitherPlayerUIComponent::UpdateLocalUI()
-{
-    
-}
-
 void USlitherPlayerUIComponent::HandleStartGameRequestResult(
     const uint32 ExpectedLifeId,
     const bool Accepted)

@@ -90,9 +90,6 @@ private:
     bool CanStartGame() const;
 
 public:
-
-    void UpdateLocalUI();
-
     void HandleStartGameRequestResult(
         const uint32 ExpectedLifeId,
         const bool Accepted);
