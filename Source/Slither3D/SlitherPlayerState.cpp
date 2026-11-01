@@ -212,6 +212,21 @@ double ASlitherPlayerState::GetRespawnRemaining(
 
 bool ASlitherPlayerState::TryQueueFirstSpawn()
 {
-    return {};
+    const bool HasServerAuthority
+        = HasAuthority();
+
+    if (!HasServerAuthority
+        || LifeData.LifeId != 0
+        || LifeData.State != ESlitherLifeState::ReadyToStart)
+    {
+        return false;
+    }
+
+    LifeData.State
+        = ESlitherLifeState::WaitingForSpawn;
+
+    ForceNetUpdate();
+
+    return true;
 }
 
