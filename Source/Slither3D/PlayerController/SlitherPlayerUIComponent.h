@@ -27,12 +27,8 @@ class USlitherPlayerUIComponent : public UActorComponent
 public:
 
     UPROPERTY(BlueprintAssignable, Category="SlitherUi",
-        meta=(ToolTip="When the system is ready for the player to start the first session"))
-    FOnStartReadyEvent OnFirstStartReady;
-
-    UPROPERTY(BlueprintAssignable, Category="SlitherUi",
-        meta=(ToolTip="When the system is ready for the player to start a new session"))
-    FOnStartReadyEvent OnNewStartReady;
+        meta=(ToolTip="When the system is ready for the player to send request for a new game"))
+    FOnStartReadyEvent OnReadyToRequestRestart;
 
     UPROPERTY(BlueprintAssignable, Category="SlitherUi")
     FOnPlayerWormDeadEvent OnPlayerWormDies;
@@ -45,17 +41,11 @@ public:
         meta=(ToolTip="When the player's worm increases its mass"))
     FOnMassAddedEvent OnMassIncreased;
 
-    UPROPERTY(BlueprintAssignable, Category = "SlitherUi")
-    FOnUIStateChangedEvent OnUIStateChanged;
-
 private:
 
     USlitherPlayerUIComponent();
 
 public:
-    void HandleStartGameRequestResult(
-        const uint32 ExpectedLifeId,
-        const bool Accepted);
 
     UFUNCTION(BlueprintCallable, Category = "SlitherUi")
     void GetSessionResults(
