@@ -30,16 +30,19 @@ bool USlitherFoodManagerComponent::HasServerAuthority() const
         return false;
     }
 
-    const bool Authority = OwnerActor->HasAuthority();
+    const bool Authority
+        = OwnerActor->HasAuthority();
+
     return Authority;
 }
 
 UClass* USlitherFoodManagerComponent::GetRequiredFoodClass() const
 {
-    UClass* AssignedFoodClass = FoodClass.Get();
+    UClass* AssignedFoodClass
+        = FoodClass.Get();
 
     checkf(AssignedFoodClass,
-        TEXT("Assign BP_SlitherFood to FoodClass on FoodManagerComponent in BP_SlitherGameMode."));
+        TEXT("Assign BP_SlitherFood to FoodClass in BP_SlitherGameMode."));
 
     return AssignedFoodClass;
 }
@@ -95,7 +98,9 @@ void USlitherFoodManagerComponent::RemoveUnavailableFood()
 {
     for (auto FoodIterator = Foods.CreateIterator(); FoodIterator; ++FoodIterator)
     {
-        const TWeakObjectPtr<ASlitherFood>& FoodReference = FoodIterator.Value();
+        const TWeakObjectPtr<ASlitherFood>& FoodReference
+            = FoodIterator.Value();
+
         const ASlitherFood* Food = FoodReference.Get();
         bool Available = false;
 
@@ -254,7 +259,8 @@ void USlitherFoodManagerComponent::BeginPlay()
     (void) GetRequiredFoodClass();
 }
 
-void USlitherFoodManagerComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+void USlitherFoodManagerComponent::EndPlay(
+    const EEndPlayReason::Type EndPlayReason)
 {
     EndingPlay = true;
     Foods.Reset();
@@ -349,7 +355,9 @@ void USlitherFoodManagerComponent::GatherCollisionEntries(
         Entry.Food = Food;
         Entry.FoodId = FoodEntry.Key;
         Entry.Location = Food->GetActorLocation();
-        ASlitherFood::CalculateAppearance(Nutrition, Entry.Radius, Color);
+
+        ASlitherFood::CalculateAppearance(
+            Nutrition, Entry.Radius, Color);
 
         OutEntries.Emplace(Entry);
     }
@@ -389,21 +397,20 @@ void USlitherFoodManagerComponent::CollectFood(
         const bool Alive = PlayerState->IsAlive();
         const uint64 FoodId = Food->GetFoodId();
 
-        if (PawnBeingDestroyed || PlayerBeingDestroyed || !Controller || !Alive
+        if (PawnBeingDestroyed
+            || PlayerBeingDestroyed
+            || !Controller
+            || !Alive
             || FoodId != Contact.FoodId
-            || LifeId != Contact.LifeId || PlayerLifeId != Contact.LifeId
+            || LifeId != Contact.LifeId
+            || PlayerLifeId != Contact.LifeId
             || CurrentPlayerState != PlayerState)
         {
             continue;
         }
 
         int32 AcceptedMass = 0;
-        const bool FoodConsumed = Food->TryConsumeBy(PlayerState, AcceptedMass);
-
-        if (!FoodConsumed)
-        {
-            continue;
-        }
+        Food->TryConsumeBy(PlayerState, AcceptedMass);
     }
 }
 
@@ -446,7 +453,8 @@ void USlitherFoodManagerComponent::QueueDeathFood(
 
     if (SegmentCount == 0)
     {
-        UE_LOG(SlitherLog, Warning, TEXT("Death food uses head position: Player=%d Life=%u has no body segments."),
+        UE_LOG(SlitherLog,
+            Warning, TEXT("Death food uses head position: Player=%d Life=%u has no body segments."),
             Death.PlayerId, Death.LifeId);
     }
 
@@ -488,13 +496,17 @@ void USlitherFoodManagerComponent::SpawnPendingDeathFood()
         return;
     }
 
-    const int32 PendingCount = PendingDeathFood.Num();
+    const int32 PendingCount
+        = PendingDeathFood.Num();
     int32 FailedCount = 0;
 
     for (int32 Index = 0; Index < PendingCount; ++Index)
     {
-        const FSlitherPendingDeathFood Pending = PendingDeathFood[Index];
-        ASlitherFood* Food = SpawnFood(Pending.Nutrition, Pending.Location, false);
+        const FSlitherPendingDeathFood Pending
+            = PendingDeathFood[Index];
+
+        const ASlitherFood* Food
+            = SpawnFood(Pending.Nutrition, Pending.Location, false);
 
         if (!Food)
         {
@@ -515,8 +527,10 @@ void USlitherFoodManagerComponent::SpawnPendingDeathFood()
             if (LastDeathFoodWarningTime < 0.0
                 || ServerNow - LastDeathFoodWarningTime >= 1.0)
             {
-                UE_LOG(SlitherLog, Warning, TEXT("Death food spawn failed; %d portions will retry next substep."),
+                UE_LOG(SlitherLog, Warning,
+                    TEXT("Death food spawn failed; %d portions will retry next substep."),
                     FailedCount);
+
                 LastDeathFoodWarningTime = ServerNow;
             }
         }
