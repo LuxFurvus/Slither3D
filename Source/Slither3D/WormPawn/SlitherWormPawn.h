@@ -28,6 +28,9 @@ private:
     UPROPERTY(ReplicatedUsing = OnRep_LifeId)
     uint32 LifeId = 0;
 
+    UPROPERTY(EditDefaultsOnly, Category = "Worm")
+    TObjectPtr<UMaterialInterface> WormTailMaterial = nullptr;
+
     UPROPERTY(VisibleAnywhere, Category = "Worm")
     TObjectPtr<USphereComponent> HeadCollision = nullptr;
 
