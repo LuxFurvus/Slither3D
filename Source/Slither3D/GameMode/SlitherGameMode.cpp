@@ -178,8 +178,7 @@ double ASlitherGameMode::GetSpawnServerTime() const
     }
 
     const double ServerTime = SlitherGameState->GetServerWorldTimeSeconds();
-    const bool TimeIsFinite = FMath::IsFinite(ServerTime);
-    return TimeIsFinite && ServerTime >= 0.0 ? ServerTime : -1.0;
+    return ServerTime >= 0.0 ? ServerTime : -1.0;
 }
 
 ASlitherPlayerState* ASlitherGameMode::GetSpawnPlayerState(

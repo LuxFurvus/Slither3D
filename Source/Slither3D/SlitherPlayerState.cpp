@@ -114,11 +114,10 @@ bool ASlitherPlayerState::TryBeginNextLife(
     const double SpawnServerTime)
 {
     const bool HasServerAuthority = HasAuthority();
-    const bool TimeIsFinite = FMath::IsFinite(SpawnServerTime);
 
     if (!HasServerAuthority || LifeData.LifeId != ExpectedLifeId
         || LifeData.State != ESlitherLifeState::WaitingForSpawn
-        || !TimeIsFinite || SpawnServerTime < 0.0)
+        || SpawnServerTime < 0.0)
     {
         return false;
     }
@@ -137,14 +136,13 @@ bool ASlitherPlayerState::TryQueueRespawn(
     const double ServerTime)
 {
     const bool HasServerAuthority = HasAuthority();
-    const bool TimeIsFinite = FMath::IsFinite(ServerTime);
 
     if (!HasServerAuthority || ExpectedLifeId == 0
         || LifeData.LifeId != ExpectedLifeId
         || LifeData.State != ESlitherLifeState::Dead
         || LifeData.DeathServerTime < 0.0
         || LifeData.RespawnAvailableServerTime < 0.0
-        || !TimeIsFinite || ServerTime < LifeData.RespawnAvailableServerTime)
+        || ServerTime < LifeData.RespawnAvailableServerTime)
     {
         return false;
     }
@@ -159,12 +157,11 @@ void ASlitherPlayerState::FinalizeLifeDeath(
     const double ServerTime)
 {
     const bool HasServerAuthority = HasAuthority();
-    const bool TimeIsFinite = FMath::IsFinite(ServerTime);
 
     if (!HasServerAuthority || ExpectedLifeId == 0
         || LifeData.LifeId != ExpectedLifeId
         || LifeData.State != ESlitherLifeState::Dead
-        || LifeData.DeathServerTime >= 0.0 || !TimeIsFinite
+        || LifeData.DeathServerTime >= 0.0
         || ServerTime < LifeData.SpawnServerTime)
     {
         return;
@@ -178,10 +175,8 @@ void ASlitherPlayerState::FinalizeLifeDeath(
 
 double ASlitherPlayerState::GetLifeDuration(const double ServerTime) const
 {
-    const bool TimeIsFinite = FMath::IsFinite(ServerTime);
 
-    if (LifeData.LifeId == 0 || LifeData.SpawnServerTime < 0.0
-        || !TimeIsFinite)
+    if (LifeData.LifeId == 0 || LifeData.SpawnServerTime < 0.0)
     {
         return 0.0;
     }
@@ -195,10 +190,8 @@ double ASlitherPlayerState::GetLifeDuration(const double ServerTime) const
 
 double ASlitherPlayerState::GetRespawnRemaining(const double ServerTime) const
 {
-    const bool TimeIsFinite = FMath::IsFinite(ServerTime);
-
     if (LifeData.LifeId == 0 || LifeData.State == ESlitherLifeState::Alive
-        || LifeData.RespawnAvailableServerTime < 0.0 || !TimeIsFinite)
+        || LifeData.RespawnAvailableServerTime < 0.0)
     {
         return 0.0;
     }
@@ -206,5 +199,10 @@ double ASlitherPlayerState::GetRespawnRemaining(const double ServerTime) const
     const double Remaining = LifeData.RespawnAvailableServerTime - ServerTime;
     const double NonnegativeRemaining = FMath::Max(Remaining, 0.0);
     return NonnegativeRemaining;
+}
+
+bool ASlitherPlayerState::TryQueueFirstSpawn()
+{
+    return {};
 }
 

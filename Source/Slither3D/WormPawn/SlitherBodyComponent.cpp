@@ -185,10 +185,8 @@ void USlitherBodyComponent::ApplyGrowth(
     const ASlitherWormPawn* WormPawn = GetWormPawn();
     const bool HasServerAuthority = WormPawn->HasAuthority();
     const uint32 LifeId = WormPawn->GetLifeId();
-    const bool DistanceIsFinite = FMath::IsFinite(MovedDistance);
 
-    if (!HasServerAuthority || ActiveLifeId == 0 || ActiveLifeId != LifeId
-        || !DistanceIsFinite)
+    if (!HasServerAuthority || ActiveLifeId == 0 || ActiveLifeId != LifeId)
     {
         return;
     }
@@ -289,10 +287,8 @@ void USlitherBodyComponent::CachePathPoint(
         return;
     }
 
-    const bool LocationHasInvalidNumbers = Point.Location.ContainsNaN();
-    const bool DistanceIsFinite = FMath::IsFinite(Point.PathDistance);
-
-    if (LocationHasInvalidNumbers || !DistanceIsFinite)
+    if (const bool LocationHasInvalidNumbers
+        = Point.Location.ContainsNaN())
     {
         return;
     }
@@ -611,12 +607,8 @@ bool USlitherBodyComponent::TryBuildVisualBody(
     TArray<FTransform>& OutTransforms)
 {
     WaitingForPointSequence = RequiredPathPointSequence;
-
-    const bool DistanceIsFinite = FMath::IsFinite(RenderPathDistance);
-    const bool LengthIsFinite = FMath::IsFinite(RenderBodyLength);
-
-    if (ActiveLifeId == 0 || RequiredPathPointSequence == 0 || !DistanceIsFinite
-        || !LengthIsFinite
+    
+    if (ActiveLifeId == 0 || RequiredPathPointSequence == 0
         || RenderBodyLength < FSlitherSettingsGrowth::InitialBodyLength
         || RenderBodyLength > FSlitherSettingsGrowth::MaxBodyLength)
     {

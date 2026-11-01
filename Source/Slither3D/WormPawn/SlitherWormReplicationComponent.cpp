@@ -94,14 +94,9 @@ void USlitherWormReplicationComponent::ReceiveSnapshot(const FSlitherWormSnapsho
     const bool DirectionHasInvalidNumbers = Snapshot.HeadDirection.ContainsNaN();
     const bool DirectionIsNormalized = Snapshot.HeadDirection.IsNormalized();
     const double AbsoluteZ = FMath::Abs(Snapshot.HeadDirection.Z);
-    const bool DistanceIsFinite = FMath::IsFinite(Snapshot.HeadPathDistance);
-    const bool LengthIsFinite = FMath::IsFinite(Snapshot.BodyLength);
-    const bool TimeIsFinite = FMath::IsFinite(Snapshot.ServerTime);
-    const bool SpeedIsFinite = FMath::IsFinite(Snapshot.Speed);
 
     if (LocationHasInvalidNumbers || DirectionHasInvalidNumbers
-        || !DirectionIsNormalized || !DistanceIsFinite
-        || !TimeIsFinite || !SpeedIsFinite || !LengthIsFinite
+        || !DirectionIsNormalized
         || Snapshot.BodyLength < FSlitherSettingsGrowth::InitialBodyLength
         || Snapshot.BodyLength > FSlitherSettingsGrowth::MaxBodyLength
         || Snapshot.HeadPathDistance < 0.0
