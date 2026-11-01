@@ -33,7 +33,6 @@ private:
     double SimulationAccumulator = 0.0;
     double PublishAccumulator = 0.0;
     double LastSimulationTime = 0.0;
-    double LastDebtWarningTime = -1.0;
 
 private:
 

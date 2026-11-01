@@ -10,10 +10,8 @@
 #include "Slither3D/WormPawn/SlitherBodyComponent.h"
 
 #include "Engine/World.h"
-#include "Logging/LogMacros.h"
 #include "Misc/AssertionMacros.h"
 
-#include "Slither3D/Slither3D.h"
 #include "Slither3D/SlitherGameState.h"
 #include "Slither3D/WormPawn/SlitherWormPawn.h"
 #include "Slither3D/Settings/SlitherGameSettingsTypes.h"
@@ -343,15 +341,7 @@ void USlitherWormSimulationComponent::UpdateSimulation(
     if (SimulationAccumulator >= MaximumDebt + StepSeconds)
     {
         const double Remainder = FMath::Fmod(SimulationAccumulator, StepSeconds);
-        const double DroppedTime = SimulationAccumulator - MaximumDebt - Remainder;
         SimulationAccumulator = MaximumDebt + Remainder;
-
-        if (LastDebtWarningTime < 0.0 || ServerNow - LastDebtWarningTime >= 1.0)
-        {
-            UE_LOG(SlitherLog, Warning, TEXT("Server simulation discarded %.3f seconds of accumulated time."),
-                DroppedTime);
-            LastDebtWarningTime = ServerNow;
-        }
     }
 
     int32 SubstepCount = 0;
