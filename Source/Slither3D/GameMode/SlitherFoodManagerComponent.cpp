@@ -441,8 +441,7 @@ void USlitherFoodManagerComponent::QueueDeathFood(
 
     if (SegmentCount == 0)
     {
-        UE_LOG(SlitherLog, Warning,
-            TEXT("Death food uses head position: Player=%d Life=%u has no body segments."),
+        UE_LOG(SlitherLog, Warning, TEXT("Death food uses head position: Player=%d Life=%u has no body segments."),
             Death.PlayerId, Death.LifeId);
     }
 
@@ -507,8 +506,7 @@ void USlitherFoodManagerComponent::SpawnPendingDeathFood()
             if (LastDeathFoodWarningTime < 0.0
                 || ServerNow - LastDeathFoodWarningTime >= 1.0)
             {
-                UE_LOG(SlitherLog, Warning,
-                    TEXT("Death food spawn failed; %d portions will retry next substep."),
+                UE_LOG(SlitherLog, Warning, TEXT("Death food spawn failed; %d portions will retry next substep."),
                     FailedCount);
                 LastDeathFoodWarningTime = ServerNow;
             }

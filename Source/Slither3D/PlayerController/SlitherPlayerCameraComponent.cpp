@@ -164,8 +164,7 @@ ACameraActor* USlitherPlayerCameraComponent::CreateLocalCamera()
         }
         else
         {
-            UE_LOG(SlitherLog, Warning,
-                TEXT("Expected one arena for local camera, found %d; using world origin."),
+            UE_LOG(SlitherLog, Warning, TEXT("Expected one arena for local camera, found %d; using world origin."),
                 ArenaCount);
         }
     }

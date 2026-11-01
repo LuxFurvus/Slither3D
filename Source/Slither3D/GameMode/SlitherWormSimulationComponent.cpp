@@ -348,8 +348,7 @@ void USlitherWormSimulationComponent::UpdateSimulation(
 
         if (LastDebtWarningTime < 0.0 || ServerNow - LastDebtWarningTime >= 1.0)
         {
-            UE_LOG(SlitherLog, Warning,
-                TEXT("Server simulation discarded %.3f seconds of accumulated time."),
+            UE_LOG(SlitherLog, Warning, TEXT("Server simulation discarded %.3f seconds of accumulated time."),
                 DroppedTime);
             LastDebtWarningTime = ServerNow;
         }
