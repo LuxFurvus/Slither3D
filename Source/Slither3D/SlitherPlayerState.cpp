@@ -173,31 +173,40 @@ void ASlitherPlayerState::FinalizeLifeDeath(
     ForceNetUpdate();
 }
 
-double ASlitherPlayerState::GetLifeDuration(const double ServerTime) const
+double ASlitherPlayerState::GetLifeDuration(
+    const double ServerTime) const
 {
-
-    if (LifeData.LifeId == 0 || LifeData.SpawnServerTime < 0.0)
+    if (LifeData.LifeId == 0
+        || LifeData.SpawnServerTime < 0.0)
     {
         return 0.0;
     }
 
-    const double EndTime = LifeData.State == ESlitherLifeState::Alive
+    const double EndTime
+        = LifeData.State == ESlitherLifeState::Alive
         ? ServerTime : LifeData.DeathServerTime;
+
     const double Duration = EndTime - LifeData.SpawnServerTime;
     const double NonnegativeDuration = FMath::Max(Duration, 0.0);
     return NonnegativeDuration;
 }
 
-double ASlitherPlayerState::GetRespawnRemaining(const double ServerTime) const
+double ASlitherPlayerState::GetRespawnRemaining(
+    const double ServerTime) const
 {
-    if (LifeData.LifeId == 0 || LifeData.State == ESlitherLifeState::Alive
+    if (LifeData.LifeId == 0
+        || LifeData.State == ESlitherLifeState::Alive
         || LifeData.RespawnAvailableServerTime < 0.0)
     {
         return 0.0;
     }
 
-    const double Remaining = LifeData.RespawnAvailableServerTime - ServerTime;
-    const double NonnegativeRemaining = FMath::Max(Remaining, 0.0);
+    const double Remaining
+        = LifeData.RespawnAvailableServerTime - ServerTime;
+
+    const double NonnegativeRemaining
+        = FMath::Max(Remaining, 0.0);
+
     return NonnegativeRemaining;
 }
 
