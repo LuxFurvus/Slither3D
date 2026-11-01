@@ -18,7 +18,8 @@ class USlitherPlayerInputComponent : public UActorComponent
 
 private:
 
-    static constexpr double RayParallelTolerance = 0.000001;
+    static constexpr double RayParallelTolerance
+        = UE_KINDA_SMALL_NUMBER;
 
     bool BoostRequiresRelease = true;
     bool LocalWantsBoost = false;
