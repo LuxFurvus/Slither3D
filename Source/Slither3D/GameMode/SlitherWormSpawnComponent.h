@@ -44,7 +44,7 @@ private:
     TOptional<FTransform> TryBuildSpawnTransform(
         const ASlitherArena* Arena,
         const FVector2D& Center,
-        const double Yaw);
+        const FVector2D& ArenaCenter);
 
 protected:
 
@@ -60,7 +60,7 @@ public:
     ASlitherWormPawn* SpawnWorm(
         AController* NewPlayer,
         UClass* PawnClass,
-        const FTransform& SpawnTransform);
+        const FTransform& SpawnTransform) const;
 
     void RegisterWormPawn(ASlitherWormPawn* WormPawn);
 

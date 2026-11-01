@@ -13,48 +13,6 @@
 #include "Slither3D/Settings/SlitherGameSettingsTypes.h"
 
 
-USlitherWormSpawnComponent::USlitherWormSpawnComponent()
-{
-    PrimaryComponentTick.bCanEverTick = false;
-    PrimaryComponentTick.bStartWithTickEnabled = false;
-}
-
-void USlitherWormSpawnComponent::GetCellBounds(
-    const FVector2D& Center,
-    const double Radius,
-    FIntPoint& OutMinimum,
-    FIntPoint& OutMaximum)
-{
-    constexpr double CellSize = FSlitherSettingsCollision::CellSize;
-    OutMinimum.X = FMath::FloorToInt((Center.X - Radius) / CellSize);
-    OutMinimum.Y = FMath::FloorToInt((Center.Y - Radius) / CellSize);
-    OutMaximum.X = FMath::FloorToInt((Center.X + Radius) / CellSize);
-    OutMaximum.Y = FMath::FloorToInt((Center.Y + Radius) / CellSize);
-}
-
-void USlitherWormSpawnComponent::AddObstacle(
-    const FVector& Location,
-    const double Radius)
-{
-    FSlitherSpawnObstacle Obstacle;
-    Obstacle.Center = FVector2D(Location.X, Location.Y);
-    Obstacle.Radius = Radius;
-    const int32 ObstacleIndex = Obstacles.Add(Obstacle);
-    FIntPoint Minimum;
-    FIntPoint Maximum;
-    GetCellBounds(Obstacle.Center, Radius, Minimum, Maximum);
-
-    for (int32 Y = Minimum.Y; Y <= Maximum.Y; ++Y)
-    {
-        for (int32 X = Minimum.X; X <= Maximum.X; ++X)
-        {
-            const FIntPoint Cell(X, Y);
-            TArray<int32>& Indices = ObstacleCells.FindOrAdd(Cell);
-            Indices.Add(ObstacleIndex);
-        }
-    }
-}
-
 bool USlitherWormSpawnComponent::BuildObstacleGrid()
 {
     Obstacles.Reset();
@@ -101,9 +59,8 @@ bool USlitherWormSpawnComponent::BuildObstacleGrid()
 
         for (const FVector& Segment : Segments)
         {
-            const bool InvalidSegment = Segment.ContainsNaN();
-
-            if (InvalidSegment)
+            if (const bool InvalidSegment
+                = Segment.ContainsNaN())
             {
                 UE_LOG(SlitherLog, Error, TEXT("Cannot spawn: active worm segment is invalid."));
                 return false;
@@ -114,6 +71,42 @@ bool USlitherWormSpawnComponent::BuildObstacleGrid()
     }
 
     return true;
+}
+
+void USlitherWormSpawnComponent::AddObstacle(
+    const FVector& Location,
+    const double Radius)
+{
+    FSlitherSpawnObstacle Obstacle;
+    Obstacle.Center = FVector2D(Location.X, Location.Y);
+    Obstacle.Radius = Radius;
+    const int32 ObstacleIndex = Obstacles.Add(Obstacle);
+    FIntPoint Minimum;
+    FIntPoint Maximum;
+    GetCellBounds(Obstacle.Center, Radius, Minimum, Maximum);
+
+    for (int32 Y = Minimum.Y; Y <= Maximum.Y; ++Y)
+    {
+        for (int32 X = Minimum.X; X <= Maximum.X; ++X)
+        {
+            const FIntPoint Cell(X, Y);
+            TArray<int32>& Indices = ObstacleCells.FindOrAdd(Cell);
+            Indices.Add(ObstacleIndex);
+        }
+    }
+}
+
+void USlitherWormSpawnComponent::GetCellBounds(
+    const FVector2D& Center,
+    const double Radius,
+    FIntPoint& OutMinimum,
+    FIntPoint& OutMaximum)
+{
+    constexpr double CellSize = FSlitherSettingsCollision::CellSize;
+    OutMinimum.X = FMath::FloorToInt((Center.X - Radius) / CellSize);
+    OutMinimum.Y = FMath::FloorToInt((Center.Y - Radius) / CellSize);
+    OutMaximum.X = FMath::FloorToInt((Center.X + Radius) / CellSize);
+    OutMaximum.Y = FMath::FloorToInt((Center.Y + Radius) / CellSize);
 }
 
 bool USlitherWormSpawnComponent::CanPlaceElement(
@@ -173,22 +166,43 @@ bool USlitherWormSpawnComponent::CanPlaceElement(
 TOptional<FTransform> USlitherWormSpawnComponent::TryBuildSpawnTransform(
     const ASlitherArena* Arena,
     const FVector2D& Center,
-    const double Yaw)
+    const FVector2D& ArenaCenter)
 {
+    const FVector2D ToCenter
+        = ArenaCenter - Center;
+    double Yaw = 0.0;
+
+    if (const bool HasDirection
+        = ToCenter.X != 0.0
+        || ToCenter.Y != 0.0)
+    {
+        const double YawRadians
+            = FMath::Atan2(ToCenter.Y, ToCenter.X);
+
+        Yaw = FMath::RadiansToDegrees(YawRadians);
+    }
+
     const FRotator Rotation(0.0, Yaw, 0.0);
     const FVector Direction = Rotation.Vector();
 
     for (int32 ElementIndex = 0;
-        ElementIndex < FSlitherSettingsGrowth::InitialElementCount; ++ElementIndex)
+         ElementIndex < FSlitherSettingsGrowth::InitialElementCount;
+         ++ElementIndex)
     {
-        const double Offset = ElementIndex * FSlitherSettingsBody::SegmentSpacing;
+        const double Offset
+            = ElementIndex
+            * FSlitherSettingsBody::SegmentSpacing;
+
         const FVector2D ElementCenter(
             Center.X - Direction.X * Offset,
             Center.Y - Direction.Y * Offset);
+
         const double Radius = ElementIndex == 0
-            ? FSlitherSettingsBody::HeadRadius
-            : FSlitherSettingsBody::BodySegmentRadius;
-        const bool Fits = CanPlaceElement(Arena, ElementCenter, Radius);
+                                  ? FSlitherSettingsBody::HeadRadius
+                                  : FSlitherSettingsBody::BodySegmentRadius;
+
+        const bool Fits
+            = CanPlaceElement(Arena, ElementCenter, Radius);
 
         if (!Fits)
         {
@@ -201,6 +215,22 @@ TOptional<FTransform> USlitherWormSpawnComponent::TryBuildSpawnTransform(
     const FTransform Transform(Rotation, Location, FVector::OneVector);
     const TOptional<FTransform> Result(Transform);
     return Result;
+}
+
+void USlitherWormSpawnComponent::EndPlay(
+    const EEndPlayReason::Type EndPlayReason)
+{
+    WormPawns.Reset();
+    Obstacles.Reset();
+    ObstacleCells.Reset();
+    CandidateIndices.Reset();
+    Super::EndPlay(EndPlayReason);
+}
+
+USlitherWormSpawnComponent::USlitherWormSpawnComponent()
+{
+    PrimaryComponentTick.bCanEverTick = false;
+    PrimaryComponentTick.bStartWithTickEnabled = false;
 }
 
 TOptional<FTransform> USlitherWormSpawnComponent::TryGetSpawnTransform(
@@ -238,6 +268,7 @@ TOptional<FTransform> USlitherWormSpawnComponent::TryGetSpawnTransform(
         return {};
     }
 
+    const FVector2D ArenaCenter = Bounds.GetCenter();
     constexpr double Margin = FSlitherSettingsBody::HeadRadius
         + FSlitherSettingsRespawn::SpawnClearance;
     const FVector2D Minimum(Bounds.Min.X + Margin, Bounds.Min.Y + Margin);
@@ -249,18 +280,16 @@ TOptional<FTransform> USlitherWormSpawnComponent::TryGetSpawnTransform(
     }
 
     for (int32 Attempt = 0;
-        Attempt < FSlitherSettingsRespawn::RandomSpawnAttemptCount; ++Attempt)
+         Attempt < FSlitherSettingsRespawn::RandomSpawnAttemptCount; ++Attempt)
     {
         const double X = FMath::FRandRange(Minimum.X, Maximum.X);
         const double Y = FMath::FRandRange(Minimum.Y, Maximum.Y);
-        const double YawFraction = FMath::FRand();
-        const double Yaw = YawFraction * 360.0;
         const FVector2D Center(X, Y);
         const TOptional<FTransform> Candidate =
-            TryBuildSpawnTransform(Arena, Center, Yaw);
-        const bool Found = Candidate.IsSet();
+            TryBuildSpawnTransform(Arena, Center, ArenaCenter);
 
-        if (Found)
+        if (const bool Found
+            = Candidate.IsSet())
         {
             return Candidate;
         }
@@ -269,8 +298,6 @@ TOptional<FTransform> USlitherWormSpawnComponent::TryGetSpawnTransform(
     constexpr double Spacing = FSlitherSettingsRespawn::SpawnGridSpacing;
     const int32 XIntervals = FMath::CeilToInt((Maximum.X - Minimum.X) / Spacing);
     const int32 YIntervals = FMath::CeilToInt((Maximum.Y - Minimum.Y) / Spacing);
-    constexpr int32 DirectionCount =
-        FSlitherSettingsRespawn::SpawnGridDirectionCount;
 
     for (int32 YIndex = 0; YIndex <= YIntervals; ++YIndex)
     {
@@ -278,21 +305,17 @@ TOptional<FTransform> USlitherWormSpawnComponent::TryGetSpawnTransform(
 
         for (int32 XIndex = 0; XIndex <= XIntervals; ++XIndex)
         {
-            const double X = FMath::Min(Minimum.X + XIndex * Spacing, Maximum.X);
+            const double X
+                = FMath::Min(Minimum.X + XIndex * Spacing, Maximum.X);
             const FVector2D Center(X, Y);
 
-            for (int32 DirectionIndex = 0;
-                DirectionIndex < DirectionCount; ++DirectionIndex)
-            {
-                const double Yaw = DirectionIndex * 360.0 / DirectionCount;
-                const TOptional<FTransform> Candidate =
-                    TryBuildSpawnTransform(Arena, Center, Yaw);
-                const bool Found = Candidate.IsSet();
+            const TOptional<FTransform> Candidate
+                = TryBuildSpawnTransform(Arena, Center, ArenaCenter);
 
-                if (Found)
-                {
-                    return Candidate;
-                }
+            if (const bool Found
+                = Candidate.IsSet())
+            {
+                return Candidate;
             }
         }
     }
@@ -303,7 +326,7 @@ TOptional<FTransform> USlitherWormSpawnComponent::TryGetSpawnTransform(
 ASlitherWormPawn* USlitherWormSpawnComponent::SpawnWorm(
     AController* NewPlayer,
     UClass* PawnClass,
-    const FTransform& SpawnTransform)
+    const FTransform& SpawnTransform) const
 {
     const AActor* OwnerActor = GetOwner();
     UWorld* ThisWorld = GetWorld();
@@ -363,14 +386,4 @@ const TArray<TWeakObjectPtr<ASlitherWormPawn>>&
 USlitherWormSpawnComponent::GetWormPawns() const
 {
     return WormPawns;
-}
-
-void USlitherWormSpawnComponent::EndPlay(
-    const EEndPlayReason::Type EndPlayReason)
-{
-    WormPawns.Reset();
-    Obstacles.Reset();
-    ObstacleCells.Reset();
-    CandidateIndices.Reset();
-    Super::EndPlay(EndPlayReason);
 }

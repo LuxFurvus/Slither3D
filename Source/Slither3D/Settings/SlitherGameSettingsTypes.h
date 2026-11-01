@@ -30,7 +30,6 @@ public:
     static constexpr int32 RandomSpawnAttemptCount = 32;
     static constexpr double SpawnRetryInterval = 0.5;
     static constexpr double SpawnGridSpacing = 200.0;
-    static constexpr int32 SpawnGridDirectionCount = 8;
 };
 
 struct FSlitherSettingsNetwork

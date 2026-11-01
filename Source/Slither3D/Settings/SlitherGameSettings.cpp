@@ -135,10 +135,6 @@ static_assert(
     "Respawn.SpawnGridSpacing must be positive.");
 
 static_assert(
-    FSlitherSettingsRespawn::SpawnGridDirectionCount > 0,
-    "Respawn.SpawnGridDirectionCount must be positive.");
-
-static_assert(
     FSlitherSettingsNetwork::ServerSimulationRate >= 10.0f,
     "Network.ServerSimulationRate must be at least 10.");
 
