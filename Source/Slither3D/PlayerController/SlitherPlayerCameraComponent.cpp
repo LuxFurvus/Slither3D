@@ -181,26 +181,20 @@ ACameraActor* USlitherPlayerCameraComponent::CreateLocalCamera()
     SpawnParameters.SpawnCollisionHandlingOverride
         = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-    UClass* CameraClass = ACameraActor::StaticClass();
-    ACameraActor* CreatedCamera = ThisWorld->SpawnActor<ACameraActor>(
-        CameraClass, CameraTransform, SpawnParameters);
-    if (CreatedCamera == nullptr)
-    {
-        UE_LOG(SlitherLog, Error, TEXT("Failed to spawn local camera."));
-        return nullptr;
-    }
+    UClass* CameraClass
+        = ACameraActor::StaticClass();
+    ACameraActor* CreatedCamera
+        = ThisWorld->SpawnActor<ACameraActor>(
+            CameraClass, CameraTransform, SpawnParameters);
+    check(CreatedCamera);
 
     CreatedCamera->SetReplicates(false);
     CreatedCamera->SetReplicateMovement(false);
 
     UCameraComponent* CameraComponent
         = CreatedCamera->GetCameraComponent();
-    if (CameraComponent == nullptr)
-    {
-        UE_LOG(SlitherLog, Error, TEXT("Local camera has no camera component."));
-        CreatedCamera->Destroy();
-        return nullptr;
-    }
+    checkf(CameraComponent,
+        TEXT("Local camera has no camera component."));
 
     CameraComponent->SetProjectionMode(ECameraProjectionMode::Perspective);
     CameraComponent->SetFieldOfView(CameraFieldOfView);

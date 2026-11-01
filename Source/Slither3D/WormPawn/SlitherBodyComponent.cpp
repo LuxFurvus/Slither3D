@@ -287,12 +287,6 @@ void USlitherBodyComponent::CachePathPoint(
         return;
     }
 
-    if (const bool LocationHasInvalidNumbers
-        = Point.Location.ContainsNaN())
-    {
-        return;
-    }
-
     for (const FSlitherPathPoint& CachedPoint : CachedPoints)
     {
         if (CachedPoint.PointSequence == Point.PointSequence)

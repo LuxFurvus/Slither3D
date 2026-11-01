@@ -114,6 +114,8 @@ ASlitherWormPawn::ASlitherWormPawn()
 
 FVector ASlitherWormPawn::GetVisualHeadLocation() const
 {
+    check(WormVisualComponent);
+
     const FVector VisualHeadLocation
         = WormVisualComponent->GetVisualHeadLocation();
 
@@ -135,23 +137,39 @@ bool ASlitherWormPawn::HasActiveLife() const
         return false;
     }
 
-    const bool PawnBeingDestroyed = IsActorBeingDestroyed();
-    const bool PlayerBeingDestroyed = SlitherPlayerState->IsActorBeingDestroyed();
-    const uint32 PlayerLifeId = SlitherPlayerState->GetLifeId();
-    const bool Alive = SlitherPlayerState->IsAlive();
-    return !PawnBeingDestroyed && !PlayerBeingDestroyed
+    const bool PawnBeingDestroyed
+        = IsActorBeingDestroyed();
+
+    const bool PlayerBeingDestroyed
+        = SlitherPlayerState->IsActorBeingDestroyed();
+
+    const uint32 PlayerLifeId
+        = SlitherPlayerState->GetLifeId();
+
+    const bool Alive
+        = SlitherPlayerState->IsAlive();
+
+    const bool bHasActiveLife
+        = !PawnBeingDestroyed && !PlayerBeingDestroyed
         && Alive && PlayerLifeId == LifeId;
+
+    return bHasActiveLife;
 }
 
 USlitherBodyComponent* ASlitherWormPawn::GetBodyComponent() const
 {
-    USlitherBodyComponent* BodyComponent = WormBodyComponent.Get();
+    check(WormBodyComponent);
+
+    USlitherBodyComponent* BodyComponent
+        = WormBodyComponent.Get();
 
     return BodyComponent;
 }
 
 const FSlitherWormInputState& ASlitherWormPawn::GetInputState() const
 {
+    check(WormMovementComponent);
+
     const FSlitherWormInputState& InputState
         = WormMovementComponent->GetInputState();
 
@@ -160,32 +178,35 @@ const FSlitherWormInputState& ASlitherWormPawn::GetInputState() const
 
 bool ASlitherWormPawn::InitializeLife(const uint32 NewLifeId)
 {
+    check(WormBodyComponent);
+    check(WormVisualComponent);
+    check(WormMovementComponent);
+
     const bool HasServerAuthority = HasAuthority();
     const bool BeingDestroyed = IsActorBeingDestroyed();
 
-    if (!HasServerAuthority || BeingDestroyed || NewLifeId == 0 || LifeId > 0
-        || !WormBodyComponent || !WormVisualComponent || !WormMovementComponent)
+    if (!HasServerAuthority || BeingDestroyed || NewLifeId == 0 || LifeId > 0)
     {
         return false;
     }
 
     const FVector HeadLocation = GetActorLocation();
     const FVector HeadDirection = GetActorForwardVector();
-    const bool InvalidLocation = HeadLocation.ContainsNaN();
-    const bool InvalidDirection = HeadDirection.ContainsNaN();
-
-    if (InvalidLocation || InvalidDirection)
-    {
-        return false;
-    }
 
     LifeId = NewLifeId;
     ResetInputState();
     WormBodyComponent->InitializeLife(LifeId, HeadLocation, HeadDirection);
     WormVisualComponent->ResetForLife(LifeId);
-    const TArray<FVector>& Segments = WormBodyComponent->GetServerSegmentLocations();
-    const int32 SegmentCount = Segments.Num();
-    return SegmentCount == FSlitherSettingsGrowth::InitialElementCount - 1;
+
+    const TArray<FVector>& Segments
+        = WormBodyComponent->GetServerSegmentLocations();
+    const int32 SegmentCount
+        = Segments.Num();
+
+    const bool IsCorrectSegmentCount
+        = SegmentCount == FSlitherSettingsGrowth::InitialElementCount - 1;
+
+    return IsCorrectSegmentCount;
 }
 
 void ASlitherWormPawn::ResetInputState() const
@@ -202,6 +223,7 @@ bool ASlitherWormPawn::SubmitInput(
 {
     const bool InputAccepted = WormMovementComponent->SubmitInput(
         InputLifeId, InputSequence, AimDirection, WantsBoost, InputTime);
+
     return InputAccepted;
 }
 
@@ -211,11 +233,15 @@ void ASlitherWormPawn::SimulateMovement(
     const double ServerTime,
     FSlitherWormMovementResult& OutResult) const
 {
+    check(WormBodyComponent);
+    check(WormMovementComponent);
+
     const FSlitherWormMovementResult InitialResult;
     OutResult = InitialResult;
-    const bool HasServerAuthority = HasAuthority();
 
-    if (!HasServerAuthority)
+    if (const bool HasServerAuthority
+            = HasAuthority();
+        !HasServerAuthority)
     {
         return;
     }
@@ -223,6 +249,7 @@ void ASlitherWormPawn::SimulateMovement(
     const FVector PreviousHeadLocation = GetActorLocation();
     WormMovementComponent->SimulateMovement(
         Arena, StepSeconds, ServerTime, OutResult);
+
     const FVector CurrentHeadLocation = GetActorLocation();
     OutResult.CurrentHeadLocation = CurrentHeadLocation;
     WormBodyComponent->RecordHeadMovement(
@@ -233,17 +260,22 @@ void ASlitherWormPawn::PublishSnapshot(
     const uint32 SimulationFrame,
     const double ServerTime) const
 {
+    check(WormMovementComponent);
+    check(WormReplicationComponent);
+
     const float CurrentSpeed
         = WormMovementComponent->GetCurrentSpeed();
+
     WormReplicationComponent->PublishSnapshot(
         SimulationFrame, ServerTime, CurrentSpeed);
 }
 
 void ASlitherWormPawn::UpdateTailMaterial()
 {
+    check(BodyMesh);
+
     if (const ENetMode NetMode = GetNetMode();
-        NetMode == NM_DedicatedServer
-        || !BodyMesh)
+        NetMode == NM_DedicatedServer)
     {
         return;
     }
@@ -274,6 +306,10 @@ void ASlitherWormPawn::UpdateTailMaterial()
 
 void ASlitherWormPawn::OnRep_LifeId() const
 {
+    check(WormBodyComponent);
+    check(WormVisualComponent);
+    check(WormReplicationComponent);
+
     WormBodyComponent->ResetForLife(LifeId);
     WormVisualComponent->ResetForLife(LifeId);
     WormReplicationComponent->ProcessLatestSnapshot();
@@ -288,6 +324,8 @@ void ASlitherWormPawn::PostInitializeComponents()
 {
     Super::PostInitializeComponents();
 
+    check(WormVisualComponent);
+
     WormVisualComponent->InitializeVisualComponents(
         WormRoot, HeadMesh, BodyMesh, WormBodyComponent);
 }
@@ -295,6 +333,10 @@ void ASlitherWormPawn::PostInitializeComponents()
 void ASlitherWormPawn::BeginPlay()
 {
     Super::BeginPlay();
+
+    check(WormBodyComponent);
+    check(WormVisualComponent);
+    check(WormReplicationComponent);
 
     if (const bool HasServerAuthority
         = HasAuthority())
@@ -310,14 +352,19 @@ void ASlitherWormPawn::BeginPlay()
 
 void ASlitherWormPawn::UpdateVisualState() const
 {
+    check(WormVisualComponent);
+
     WormVisualComponent->UpdateVisualState();
 }
 
 bool ASlitherWormPawn::TryBufferVisualSnapshot(
     const FSlitherWormSnapshot& Snapshot) const
 {
+    check(WormVisualComponent);
+
     const bool SnapshotAccepted
         = WormVisualComponent->TryBufferSnapshot(Snapshot);
+
     return SnapshotAccepted;
 }
 

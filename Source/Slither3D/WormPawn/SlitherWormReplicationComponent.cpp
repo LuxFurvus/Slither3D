@@ -90,13 +90,10 @@ void USlitherWormReplicationComponent::ReceiveSnapshot(const FSlitherWormSnapsho
         return;
     }
 
-    const bool LocationHasInvalidNumbers = Snapshot.HeadLocation.ContainsNaN();
-    const bool DirectionHasInvalidNumbers = Snapshot.HeadDirection.ContainsNaN();
     const bool DirectionIsNormalized = Snapshot.HeadDirection.IsNormalized();
     const double AbsoluteZ = FMath::Abs(Snapshot.HeadDirection.Z);
 
-    if (LocationHasInvalidNumbers || DirectionHasInvalidNumbers
-        || !DirectionIsNormalized
+    if (!DirectionIsNormalized
         || Snapshot.BodyLength < FSlitherSettingsGrowth::InitialBodyLength
         || Snapshot.BodyLength > FSlitherSettingsGrowth::MaxBodyLength
         || Snapshot.HeadPathDistance < 0.0

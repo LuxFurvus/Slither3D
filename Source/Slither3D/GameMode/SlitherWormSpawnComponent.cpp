@@ -1,4 +1,4 @@
-﻿
+
 #include "SlitherWormSpawnComponent.h"
 
 #include "Engine/World.h"
@@ -37,34 +37,20 @@ bool USlitherWormSpawnComponent::BuildObstacleGrid()
 
         const USlitherBodyComponent* Body = WormPawn->GetBodyComponent();
 
-        if (!Body)
-        {
-            UE_LOG(SlitherLog, Error, TEXT("Cannot spawn: active worm has no body."));
-            return false;
-        }
+        checkf(Body,
+            TEXT("Cannot spawn: active worm has no body."));
 
         const TArray<FVector>& Segments = Body->GetServerSegmentLocations();
         const int32 SegmentCount = Segments.Num();
         const FVector HeadLocation = WormPawn->GetActorLocation();
-        const bool InvalidHead = HeadLocation.ContainsNaN();
 
-        if (SegmentCount < FSlitherSettingsGrowth::InitialElementCount - 1
-            || InvalidHead)
-        {
-            UE_LOG(SlitherLog, Error, TEXT("Cannot spawn: active worm geometry is incomplete."));
-            return false;
-        }
+        checkf(SegmentCount >= FSlitherSettingsGrowth::InitialElementCount - 1,
+            TEXT("Cannot spawn: active worm geometry is incomplete."));
 
         AddObstacle(HeadLocation, FSlitherSettingsBody::HeadRadius);
 
         for (const FVector& Segment : Segments)
         {
-            if (const bool InvalidSegment
-                = Segment.ContainsNaN())
-            {
-                UE_LOG(SlitherLog, Error, TEXT("Cannot spawn: active worm segment is invalid."));
-                return false;
-            }
 
             AddObstacle(Segment, FSlitherSettingsBody::BodySegmentRadius);
         }

@@ -53,12 +53,6 @@ bool USlitherPlayerServerComponent::TryNormalizeAimDirection(
     const FVector& AimDirection,
     FVector& NormalizedDirection)
 {
-    if (const bool DirectionHasInvalidNumbers
-        = AimDirection.ContainsNaN())
-    {
-        return false;
-    }
-
     if (const double AbsoluteZ
             = FMath::Abs(AimDirection.Z);
         AbsoluteZ > DirectionZTolerance)
