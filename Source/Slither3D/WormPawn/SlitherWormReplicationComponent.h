@@ -27,10 +27,10 @@ private:
     ASlitherWormPawn* GetWormPawn() const;
 
     void ReceiveSnapshot(
-        const FSlitherWormSnapshot& Snapshot);
+        const FSlitherWormSnapshot& Snapshot) const;
 
     UFUNCTION()
-    void OnRep_LatestSnapshot();
+    void OnRep_LatestSnapshot() const;
 
 public:
 
@@ -39,7 +39,7 @@ public:
         const double ServerTime,
         const float CurrentSpeed);
 
-    void ProcessLatestSnapshot();
+    void ProcessLatestSnapshot() const;
 
     void GetLifetimeReplicatedProps(
         TArray<FLifetimeProperty>& OutLifetimeProps) const override;

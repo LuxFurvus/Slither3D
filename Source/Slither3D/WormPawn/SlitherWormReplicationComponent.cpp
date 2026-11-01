@@ -80,9 +80,12 @@ void USlitherWormReplicationComponent::PublishSnapshot(
     WormPawn->ForceNetUpdate();
 }
 
-void USlitherWormReplicationComponent::ReceiveSnapshot(const FSlitherWormSnapshot& Snapshot)
+void USlitherWormReplicationComponent::ReceiveSnapshot(
+    const FSlitherWormSnapshot& Snapshot) const
 {
     ASlitherWormPawn* WormPawn = GetWormPawn();
+    check(WormPawn);
+
     const uint32 LifeId = WormPawn->GetLifeId();
 
     if (LifeId == 0 || Snapshot.LifeId != LifeId)
@@ -103,7 +106,8 @@ void USlitherWormReplicationComponent::ReceiveSnapshot(const FSlitherWormSnapsho
         return;
     }
 
-    const bool SnapshotAccepted = WormPawn->TryBufferVisualSnapshot(Snapshot);
+    const bool SnapshotAccepted
+        = WormPawn->TryBufferVisualSnapshot(Snapshot);
 
     if (!SnapshotAccepted)
     {
@@ -120,12 +124,12 @@ void USlitherWormReplicationComponent::ReceiveSnapshot(const FSlitherWormSnapsho
     }
 }
 
-void USlitherWormReplicationComponent::OnRep_LatestSnapshot()
+void USlitherWormReplicationComponent::OnRep_LatestSnapshot() const
 {
     ProcessLatestSnapshot();
 }
 
-void USlitherWormReplicationComponent::ProcessLatestSnapshot()
+void USlitherWormReplicationComponent::ProcessLatestSnapshot() const
 {
     const ASlitherWormPawn* WormPawn = GetWormPawn();
     const ENetMode NetMode = WormPawn->GetNetMode();
