@@ -17,6 +17,10 @@ private:
 
     int32 PublishedSeconds = 0;
 
+    int32 TotalMassScore = 0;
+
+    int32 TotalKillScore = 0;
+
     UPROPERTY(Replicated)
     FSlitherPlayerLifeData LifeData;
 
