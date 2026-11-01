@@ -101,3 +101,12 @@ void ASlitherHUD::EndPlay(
 
     Super::EndPlay(EndPlayReason);
 }
+
+void ASlitherHUD::SecondsToTime(
+    const int32 InSeconds,
+    int32& OutMinutes,
+    int32& OutSeconds)
+{
+    OutMinutes = InSeconds / 60;
+    OutSeconds = InSeconds % 60;
+}

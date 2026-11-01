@@ -42,4 +42,10 @@ public:
     bool ShowRestartMenu();
 
     bool ShowPlayerHud();
+
+    UFUNCTION(BlueprintCallable, Category = "SlitherUi")
+    static void SecondsToTime(
+        const int32 InSeconds,
+        int32& OutMinutes,
+        int32& OutSeconds);
 };
