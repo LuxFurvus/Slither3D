@@ -18,7 +18,8 @@ USlitherWormReplicationComponent::USlitherWormReplicationComponent()
 ASlitherWormPawn* USlitherWormReplicationComponent::GetWormPawn() const
 {
     AActor* OwnerActor = GetOwner();
-    ASlitherWormPawn* WormPawn = Cast<ASlitherWormPawn>(OwnerActor);
+    ASlitherWormPawn* WormPawn
+        = Cast<ASlitherWormPawn>(OwnerActor);
     check(WormPawn);
 
     return WormPawn;
@@ -84,7 +85,6 @@ void USlitherWormReplicationComponent::ReceiveSnapshot(
     const FSlitherWormSnapshot& Snapshot) const
 {
     ASlitherWormPawn* WormPawn = GetWormPawn();
-    check(WormPawn);
 
     const uint32 LifeId = WormPawn->GetLifeId();
 
@@ -93,15 +93,20 @@ void USlitherWormReplicationComponent::ReceiveSnapshot(
         return;
     }
 
-    const bool DirectionIsNormalized = Snapshot.HeadDirection.IsNormalized();
-    const double AbsoluteZ = FMath::Abs(Snapshot.HeadDirection.Z);
+    const bool DirectionIsNormalized
+        = Snapshot.HeadDirection.IsNormalized();
+    const double AbsoluteZ
+        = FMath::Abs(Snapshot.HeadDirection.Z);
 
-    if (!DirectionIsNormalized
+    const bool SomeValuesInvalid
+        = !DirectionIsNormalized
         || Snapshot.BodyLength < FSlitherSettingsGrowth::InitialBodyLength
         || Snapshot.BodyLength > FSlitherSettingsGrowth::MaxBodyLength
         || Snapshot.HeadPathDistance < 0.0
         || Snapshot.RequiredPathPointSequence == 0
-        || AbsoluteZ > UE_SMALL_NUMBER || Snapshot.Speed < 0.0f)
+        || AbsoluteZ > UE_SMALL_NUMBER || Snapshot.Speed < 0.0f;
+
+    if (SomeValuesInvalid)
     {
         return;
     }
@@ -118,9 +123,12 @@ void USlitherWormReplicationComponent::ReceiveSnapshot(
             = WormPawn->HasAuthority();
         !HasServerAuthority)
     {
-        const FRotator HeadRotation = Snapshot.HeadDirection.Rotation();
+        const FRotator HeadRotation
+            = Snapshot.HeadDirection.Rotation();
+
         WormPawn->SetActorLocationAndRotation(
-            Snapshot.HeadLocation, HeadRotation, false, nullptr, ETeleportType::None);
+            Snapshot.HeadLocation, HeadRotation,
+            false, nullptr, ETeleportType::None);
     }
 }
 
@@ -131,10 +139,12 @@ void USlitherWormReplicationComponent::OnRep_LatestSnapshot() const
 
 void USlitherWormReplicationComponent::ProcessLatestSnapshot() const
 {
-    const ASlitherWormPawn* WormPawn = GetWormPawn();
-    const ENetMode NetMode = WormPawn->GetNetMode();
+    const ASlitherWormPawn* WormPawn
+        = GetWormPawn();
 
-    if (NetMode != NM_DedicatedServer)
+    if (const ENetMode NetMode
+            = WormPawn->GetNetMode();
+        NetMode != NM_DedicatedServer)
     {
         ReceiveSnapshot(LatestSnapshot);
     }
