@@ -295,7 +295,7 @@ void USlitherBodyComponent::CachePathPoint(
         }
     }
 
-    CachedPoints.Add(Point);
+    CachedPoints.Emplace(Point);
     CachedPoints.Sort(&USlitherBodyComponent::ComparePathPoints);
 
     const int32 PointCount = CachedPoints.Num();

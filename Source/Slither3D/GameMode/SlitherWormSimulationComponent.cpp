@@ -83,7 +83,7 @@ void USlitherWormSimulationComponent::ApplyDeaths(
 
         if (LifeEnded)
         {
-            AcceptedDeaths.Add(Death);
+            AcceptedDeaths.Emplace(Death);
         }
     }
 
@@ -203,7 +203,7 @@ void USlitherWormSimulationComponent::SimulateStep(
             State.PreviousSegmentLocations = Body->GetServerSegmentLocations();
         }
 
-        StepStates.Add(State);
+        StepStates.Emplace(State);
     }
 
     for (FSlitherWormStepState& State : StepStates)

@@ -47,7 +47,7 @@ void USlitherWormCollisionComponent::GetCellBounds(
 void USlitherWormCollisionComponent::AddElement(
     const FSlitherCollisionElement& Element)
 {
-    const int32 ElementIndex = Elements.Add(Element);
+    const int32 ElementIndex = Elements.Emplace(Element);
     FIntPoint Minimum;
     FIntPoint Maximum;
     GetCellBounds(Element, Minimum, Maximum);
@@ -58,7 +58,7 @@ void USlitherWormCollisionComponent::AddElement(
         {
             const FIntPoint Cell(X, Y);
             TArray<int32>& Indices = Cells.FindOrAdd(Cell);
-            Indices.Add(ElementIndex);
+            Indices.Emplace(ElementIndex);
         }
     }
 }
@@ -217,7 +217,7 @@ void USlitherWormCollisionComponent::FindHeadContacts(
 
             for (const int32 ElementIndex : *Indices)
             {
-                CandidateIndices.Add(ElementIndex);
+                CandidateIndices.Emplace(ElementIndex);
             }
         }
     }
@@ -271,7 +271,8 @@ void USlitherWormCollisionComponent::FindHeadContacts(
             Contact.PlayerId = State.PlayerId;
             Contact.FoodId = Food.FoodId;
             Contact.ContactAlpha = ContactAlpha;
-            OutFoodContacts.Add(Contact);
+
+            OutFoodContacts.Emplace(Contact);
             continue;
         }
 
@@ -283,9 +284,12 @@ void USlitherWormCollisionComponent::FindHeadContacts(
         Contact.OtherPlayerId = OtherState.PlayerId;
         Contact.SegmentIndex = Element.SegmentIndex;
         Contact.ContactAlpha = ContactAlpha;
-        Contact.Reason = Element.Type == ESlitherCollisionElementType::Head
+
+        Contact.Reason
+            = Element.Type == ESlitherCollisionElementType::Head
             ? ESlitherDeathReason::Head : ESlitherDeathReason::Body;
-        Contacts.Add(Contact);
+
+        Contacts.Emplace(Contact);
     }
 
     if (State.MovementResult.HitWall)
@@ -295,7 +299,8 @@ void USlitherWormCollisionComponent::FindHeadContacts(
         Wall.VictimPlayerId = State.PlayerId;
         Wall.ContactAlpha = HeadMaximumAlpha;
         Wall.Reason = ESlitherDeathReason::Wall;
-        Contacts.Add(Wall);
+
+        Contacts.Emplace(Wall);
     }
 }
 
@@ -364,7 +369,7 @@ void USlitherWormCollisionComponent::AddDeathRecord(
         Death.KillerPlayerId = Killer.PlayerId;
     }
 
-    OutDeaths.Add(Death);
+    OutDeaths.Emplace(Death);
 }
 
 void USlitherWormCollisionComponent::ResolveDeaths(

@@ -62,21 +62,22 @@ void USlitherFoodManagerComponent::RegisterFood(
     }
 
     const uint64 FoodId = Food->GetFoodId();
-    Foods.Add(FoodId, Food);
+    Foods.Emplace(FoodId, Food);
 
     if (NaturalFood)
     {
-        NaturalFoodIds.Add(FoodId);
+        NaturalFoodIds.Emplace(FoodId);
     }
     else
     {
-        DeathFoodIdsInCreationOrder.Add(FoodId);
+        DeathFoodIdsInCreationOrder.Emplace(FoodId);
         Food->SetLifeSpan(FSlitherSettingsFood::DeathFoodLifetime);
         EnforceDeathFoodLimit();
     }
 }
 
-void USlitherFoodManagerComponent::UnregisterFood(const uint64 FoodId)
+void USlitherFoodManagerComponent::UnregisterFood(
+    const uint64 FoodId)
 {
     const bool Authority = HasServerAuthority();
 
@@ -128,7 +129,9 @@ int32 USlitherFoodManagerComponent::ChooseNaturalNutrition()
         }
     }
 
-    constexpr int32 LastIndex = UE_ARRAY_COUNT(FSlitherSettingsFood::FoodTypes) - 1;
+    constexpr int32 LastIndex
+        = UE_ARRAY_COUNT(FSlitherSettingsFood::FoodTypes) - 1;
+
     return FSlitherSettingsFood::FoodTypes[LastIndex].Nutrition;
 }
 
@@ -138,7 +141,8 @@ bool USlitherFoodManagerComponent::CanPlaceFood(
     const double Radius,
     const TArray<TWeakObjectPtr<ASlitherWormPawn>>& WormPawns)
 {
-    const bool InsideArena = Arena->CanPlaceCircle(Center, Radius);
+    const bool InsideArena
+        = Arena->CanPlaceCircle(Center, Radius);
 
     if (!InsideArena)
     {
@@ -346,7 +350,8 @@ void USlitherFoodManagerComponent::GatherCollisionEntries(
         Entry.FoodId = FoodEntry.Key;
         Entry.Location = Food->GetActorLocation();
         ASlitherFood::CalculateAppearance(Nutrition, Entry.Radius, Color);
-        OutEntries.Add(Entry);
+
+        OutEntries.Emplace(Entry);
     }
 }
 
@@ -461,12 +466,16 @@ void USlitherFoodManagerComponent::QueueDeathFood(
         double Radius = 0.0;
         FLinearColor Color;
         ASlitherFood::CalculateAppearance(Pending.Nutrition, Radius, Color);
+
         Pending.Location.X = FMath::Clamp(
             Pending.Location.X, Bounds.Min.X + Radius, Bounds.Max.X - Radius);
+
         Pending.Location.Y = FMath::Clamp(
             Pending.Location.Y, Bounds.Min.Y + Radius, Bounds.Max.Y - Radius);
+
         Pending.Location.Z = ArenaLocation.Z + Radius;
-        PendingDeathFood.Add(Pending);
+
+        PendingDeathFood.Emplace(Pending);
     }
 }
 

@@ -6,10 +6,9 @@
 
 void ASlitherGameState::MarkWorldReady()
 {
-    const bool HasServerAuthority
-        = HasAuthority();
-
-    if (!HasServerAuthority)
+    if (const bool HasServerAuthority
+            = HasAuthority();
+        !HasServerAuthority)
     {
         return;
     }

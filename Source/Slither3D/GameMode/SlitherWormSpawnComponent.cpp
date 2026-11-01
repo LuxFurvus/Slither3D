@@ -66,7 +66,10 @@ void USlitherWormSpawnComponent::AddObstacle(
     FSlitherSpawnObstacle Obstacle;
     Obstacle.Center = FVector2D(Location.X, Location.Y);
     Obstacle.Radius = Radius;
-    const int32 ObstacleIndex = Obstacles.Add(Obstacle);
+
+    const int32 ObstacleIndex
+        = Obstacles.Emplace(Obstacle);
+
     FIntPoint Minimum;
     FIntPoint Maximum;
     GetCellBounds(Obstacle.Center, Radius, Minimum, Maximum);
@@ -76,8 +79,9 @@ void USlitherWormSpawnComponent::AddObstacle(
         for (int32 X = Minimum.X; X <= Maximum.X; ++X)
         {
             const FIntPoint Cell(X, Y);
-            TArray<int32>& Indices = ObstacleCells.FindOrAdd(Cell);
-            Indices.Add(ObstacleIndex);
+            TArray<int32>& Indices
+                = ObstacleCells.FindOrAdd(Cell);
+            Indices.Emplace(ObstacleIndex);
         }
     }
 }
@@ -127,7 +131,7 @@ bool USlitherWormSpawnComponent::CanPlaceElement(
 
             for (const int32 Index : *Indices)
             {
-                CandidateIndices.Add(Index);
+                CandidateIndices.Emplace(Index);
             }
         }
     }

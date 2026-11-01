@@ -168,7 +168,7 @@ bool USlitherWormVisualComponent::TryBufferSnapshot(
 
     LastAcceptedSnapshot = Snapshot;
     HasAcceptedSnapshot = true;
-    SnapshotBuffer.Add(Snapshot);
+    SnapshotBuffer.Emplace(Snapshot);
 
     const int32 NewCount = SnapshotBuffer.Num();
     const int32 ExcessCount = NewCount - FSlitherSettingsNetwork::MaxSnapshotCount;

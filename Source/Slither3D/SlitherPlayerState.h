@@ -32,7 +32,7 @@ private:
         const double ServerTime);
 
     void NotifySessionUpdate(
-        const bool SessionActive);
+        const bool SessionActive) const;
 
 public:
 
