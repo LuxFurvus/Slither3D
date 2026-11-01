@@ -10,17 +10,28 @@ UCLASS()
 class ASlitherHUD : public AHUD
 {
     GENERATED_BODY()
-public:
 
-    UPROPERTY(EditDefaultsOnly, Category="SlitherUi")
+private:
+
+    UPROPERTY(EditDefaultsOnly, Category = "SlitherUi")
     TSubclassOf<UUserWidget> RestartMenuClass = nullptr;
 
-    UPROPERTY(EditDefaultsOnly, Category="SlitherUi")
+    UPROPERTY(EditDefaultsOnly, Category = "SlitherUi")
     TSubclassOf<UUserWidget> PlayerHudClass = nullptr;
 
-    UPROPERTY()
+    UPROPERTY(Transient)
     TObjectPtr<UUserWidget> RestartMenuWidget = nullptr;
 
-    UPROPERTY()
+    UPROPERTY(Transient)
     TObjectPtr<UUserWidget> PlayerHudWidget = nullptr;
+
+public:
+
+    bool InitializeWidgets();
+
+    bool AreWidgetsReady() const;
+
+    void ShowRestartMenu() const;
+
+    void ShowPlayerHud() const;
 };
