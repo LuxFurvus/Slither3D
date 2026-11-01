@@ -25,7 +25,7 @@ ASlitherPlayerController::ASlitherPlayerController()
 
     PlayerUiComponent
         = CreateDefaultSubobject<USlitherPlayerUIComponent>(
-            TEXT("PlayerServerComponent"));
+            TEXT("PlayerUiComponent"));
 }
 
 void ASlitherPlayerController::InitializeLocalPresentation() const
@@ -76,4 +76,9 @@ void ASlitherPlayerController::UpdateCameraManager(
     PlayerCameraComponent->UpdateCamera(DeltaSeconds);
 
     Super::UpdateCameraManager(DeltaSeconds);
+}
+
+USlitherPlayerUIComponent* ASlitherPlayerController::GetPlayerUIComponent() const
+{
+    return PlayerUiComponent;
 }

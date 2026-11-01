@@ -1,6 +1,8 @@
 ﻿
 #include "SlitherPlayerServerComponent.h"
 
+#include "SlitherPlayerController.h"
+#include "SlitherPlayerUIComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Math/UnrealMathUtility.h"
@@ -82,6 +84,37 @@ bool USlitherPlayerServerComponent::TryNormalizeAimDirection(
     const bool DirectionWasNormalized = NormalizedDirection.Normalize();
 
     return DirectionWasNormalized;
+}
+
+void USlitherPlayerServerComponent::ClientStartGameRequestResult_Implementation(
+    const uint32 ExpectedLifeId,
+    const bool Accepted)
+{
+    AActor* OwnerActor = GetOwner();
+
+    const ASlitherPlayerController* PlayerController
+        = Cast<ASlitherPlayerController>(OwnerActor);
+
+    if (!PlayerController)
+    {
+        return;
+    }
+
+    if (const bool LocalController
+            = PlayerController->IsLocalController();
+        !LocalController)
+    {
+        return;
+    }
+
+    USlitherPlayerUIComponent* PlayerUIComponent
+        = PlayerController->GetPlayerUIComponent();
+
+    if (PlayerUIComponent)
+    {
+        PlayerUIComponent->HandleStartGameRequestResult(
+            ExpectedLifeId, Accepted);
+    }
 }
 
 void USlitherPlayerServerComponent::ServerSubmitInput_Implementation(
@@ -175,21 +208,29 @@ void USlitherPlayerServerComponent::ServerRequestStartGame_Implementation(
         return;
     }
 
-    const bool Authority = PlayerController->HasAuthority();
-    const UWorld* ThisWorld = GetWorld();
-
-    if (!Authority || !ThisWorld)
+    if (const bool Authority
+            = PlayerController->HasAuthority();
+        !Authority)
     {
         return;
     }
 
-    ASlitherGameMode* SlitherGameMode =
-        ThisWorld->GetAuthGameMode<ASlitherGameMode>();
+    bool Accepted = false;
 
-    if (SlitherGameMode)
+    if (const UWorld* ThisWorld = GetWorld())
     {
-        SlitherGameMode->TryRequestStartGame(PlayerController, ExpectedLifeId);
+        ASlitherGameMode* SlitherGameMode
+            = ThisWorld->GetAuthGameMode<ASlitherGameMode>();
+
+        if (SlitherGameMode)
+        {
+            Accepted = SlitherGameMode->TryRequestStartGame(
+                PlayerController, ExpectedLifeId);
+        }
     }
+
+    ClientStartGameRequestResult(
+        ExpectedLifeId, Accepted);
 }
 
 void USlitherPlayerServerComponent::EndPlay(

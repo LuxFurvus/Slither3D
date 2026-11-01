@@ -6,19 +6,29 @@
 #include "SlitherPlayerUIComponent.generated.h"
 
 
+    DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnStartReadyEvent);
+
+    DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnPlayerWormDeadEvent,
+        const int32, MassNum,
+        const int32, KillNum,
+        const int32, SecondsFromRestart);
+
+    DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnKillEvent,
+        const int32, KillNum);
+
+    DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnMassAddedEvent,
+        const int32, MassNum);
+
 UCLASS()
 class USlitherPlayerUIComponent : public UActorComponent
 {
     GENERATED_BODY()
 
-    DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnStartReadyEvent);
+private:
 
-    DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnPlayerWormDeadEvent,
-        const int, MassNum, const int, KillNum, const int, SecondsFromRestart);
+    bool StartWaitForRequestComplete = false;
 
-    DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnKillEvent, const int, KillNum);
-
-    DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnMassAddedEvent, const int, MassNum);
+    uint32 LifeIdStartRequested = 0;
 
 public:
 
@@ -42,6 +52,10 @@ public:
     FOnMassAddedEvent OnMassIncreased;
 
 public:
+
+    void HandleStartGameRequestResult(
+        const uint32 ExpectedLifeId,
+        const bool Accepted);
 
     UFUNCTION(BlueprintCallable, Category="SlitherUi",
         meta=(ToolTip="The player can call it with the button in RestartMenu widget"))

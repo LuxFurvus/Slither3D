@@ -48,4 +48,7 @@ public:
 
     void UpdateCameraManager(
         const float DeltaSeconds) override;
+
+    UFUNCTION(BlueprintPure, Category = "SlitherUi")
+    USlitherPlayerUIComponent* GetPlayerUIComponent() const;
 };

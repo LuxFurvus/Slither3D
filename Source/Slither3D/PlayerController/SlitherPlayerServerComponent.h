@@ -38,8 +38,14 @@ public:
         const FVector& AimDirection,
         FVector& NormalizedDirection);
 
+    UFUNCTION(Client, Reliable)
+    void ClientStartGameRequestResult(
+        const uint32 ExpectedLifeId,
+        const bool Accepted);
+
     UFUNCTION(Server, Reliable)
-    void ServerRequestStartGame(const uint32 ExpectedLifeId);
+    void ServerRequestStartGame(
+        const uint32 ExpectedLifeId);
 
     UFUNCTION(Server, Unreliable)
     void ServerSubmitInput(
