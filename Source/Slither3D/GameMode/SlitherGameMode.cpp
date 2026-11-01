@@ -605,33 +605,6 @@ void ASlitherGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
     Super::EndPlay(EndPlayReason);
 }
 
-void ASlitherGameMode::RestartPlayer(AController* NewPlayer)
-{
-    ASlitherPlayerState* PlayerState = GetSpawnPlayerState(NewPlayer);
-
-    if (!PlayerState || EndingPlay)
-    {
-        return;
-    }
-
-    const uint32 LifeId = PlayerState->GetLifeId();
-    const bool Waiting = PlayerState->IsWaitingForSpawn();
-    const APawn* ExistingPawn = NewPlayer->GetPawn();
-    const int32 RequestIndex = FindSpawnRequest(NewPlayer);
-
-    if (LifeId != 0 || !Waiting || ExistingPawn || RequestIndex != INDEX_NONE)
-    {
-        return;
-    }
-
-    FSlitherSpawnRequest Request;
-    Request.Controller = NewPlayer;
-    Request.PlayerState = PlayerState;
-    const double ServerTime = GetSpawnServerTime();
-    Request.NextAttemptServerTime = FMath::Max(ServerTime, 0.0);
-    SpawnRequests.Emplace(Request);
-}
-
 APawn* ASlitherGameMode::SpawnDefaultPawnAtTransform_Implementation(
     AController* NewPlayer,
     const FTransform& SpawnTransform)

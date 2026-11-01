@@ -83,8 +83,6 @@ public:
 
     void Tick(const float DeltaSeconds) override;
 
-    void RestartPlayer(AController* NewPlayer) override;
-
     bool TryRequestStartGame(AController* InController, const uint32 ExpectedLifeId);
 
     void Logout(AController* Exiting) override;
