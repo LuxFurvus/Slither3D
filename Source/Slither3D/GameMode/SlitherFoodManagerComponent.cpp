@@ -406,15 +406,22 @@ void USlitherFoodManagerComponent::QueueDeathFood(
     const ASlitherArena* Arena,
     const FSlitherWormDeathRecord& Death)
 {
-    const bool Authority = HasServerAuthority();
+    const bool Authority
+        = HasServerAuthority();
 
     if (!Authority || EndingPlay || !Arena)
     {
         return;
     }
 
-    const int32 DropMass = FMath::FloorToInt(
-        Death.Mass * FSlitherSettingsFood::DeathFoodMassFraction);
+    const double DeathMass = Death.Mass;
+ 
+    const double RequestedDropMass
+        = DeathMass
+        * FSlitherSettingsFood::DeathFoodMassFraction;
+ 
+    const int32 DropMass
+        = FMath::FloorToInt(RequestedDropMass);
 
     if (DropMass <= 0)
     {
@@ -425,7 +432,7 @@ void USlitherFoodManagerComponent::QueueDeathFood(
     const int32 PlacementCount = FMath::Max(SegmentCount, 1);
     constexpr int32 PreferredNutrition =
         FSlitherSettingsFood::PreferredDeathFoodNutrition;
-    const int32 DesiredCount = (DropMass + PreferredNutrition - 1) / PreferredNutrition;
+    const int32 DesiredCount = (DropMass - 1) / PreferredNutrition + 1;
     const int32 FoodCount = FMath::Min(PlacementCount, DesiredCount);
     const int32 BaseNutrition = DropMass / FoodCount;
     const int32 Remainder = DropMass % FoodCount;
@@ -492,11 +499,10 @@ void USlitherFoodManagerComponent::SpawnPendingDeathFood()
 
     if (FailedCount > 0)
     {
-        const UWorld* ThisWorld = GetWorld();
-
-        if (ThisWorld)
+        if (const UWorld* ThisWorld = GetWorld())
         {
-            const double ServerNow = ThisWorld->GetTimeSeconds();
+            const double ServerNow
+                = ThisWorld->GetTimeSeconds();
 
             if (LastDeathFoodWarningTime < 0.0
                 || ServerNow - LastDeathFoodWarningTime >= 1.0)
@@ -514,7 +520,8 @@ void USlitherFoodManagerComponent::ReplenishNaturalFood(
     const ASlitherArena* Arena,
     const TArray<TWeakObjectPtr<ASlitherWormPawn>>& WormPawns)
 {
-    const bool Authority = HasServerAuthority();
+    const bool Authority
+        = HasServerAuthority();
 
     if (!Authority || EndingPlay || !Arena)
     {
@@ -524,10 +531,16 @@ void USlitherFoodManagerComponent::ReplenishNaturalFood(
     RemoveUnavailableFood();
 
     const int32 NaturalCount = NaturalFoodIds.Num();
-    const int32 MissingCount = FSlitherSettingsFood::NaturalFoodCount - NaturalCount;
+
+    const int32 MissingCount
+        = FSlitherSettingsFood::NaturalFoodCount - NaturalCount;
+
     const int32 SpawnBudget = FMath::Min(
-        MissingCount, FSlitherSettingsFood::MaxNaturalFoodSpawnsPerSubstep);
+        MissingCount,
+        FSlitherSettingsFood::MaxNaturalFoodSpawnsPerSubstep);
+
     const FBox2D Bounds = Arena->GetPlayableBounds();
+
     const FVector ArenaLocation = Arena->GetActorLocation();
 
     for (int32 SpawnIndex = 0; SpawnIndex < SpawnBudget; ++SpawnIndex)
@@ -551,8 +564,11 @@ void USlitherFoodManagerComponent::ReplenishNaturalFood(
         {
             const double X = FMath::FRandRange(MinimumX, MaximumX);
             const double Y = FMath::FRandRange(MinimumY, MaximumY);
+
             const FVector2D Center(X, Y);
-            const bool CanPlace = CanPlaceFood(Arena, Center, Radius, WormPawns);
+
+            const bool CanPlace
+                = CanPlaceFood(Arena, Center, Radius, WormPawns);
 
             if (!CanPlace)
             {

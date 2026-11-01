@@ -67,6 +67,8 @@ void ASlitherPlayerState::NotifySessionUpdate(
         LifeData.LifeId,
         LifeData.Kills,
         DisplayMass,
+        TotalKillScore,
+        TotalMassScore,
         PublishedSeconds,
         SessionActive,
         LifeData.RespawnAvailableServerTime);
@@ -168,7 +170,7 @@ int32 ASlitherPlayerState::AddMass(const int32 Nutrition)
         return 0;
     }
 
-    const int32 RemainingMass = FSlitherSettingsGrowth::MaxMass - LifeData.Mass;
+    const int32 RemainingMass = MAX_int32 - LifeData.Mass;
     const int32 AcceptedMass = FMath::Min(Nutrition, RemainingMass);
 
     if (AcceptedMass <= 0)
@@ -282,6 +284,16 @@ void ASlitherPlayerState::FinalizeLifeDeath(
     }
 
     LifeData.DeathServerTime = ServerTime;
+
+    const int32 SessionMassScore
+        = LifeData.Mass - FSlitherSettingsGrowth::InitialMass;
+    const int32 RemainingMassScore = MAX_int32 - TotalMassScore;
+    const int32 AwardedMassScore = FMath::Min(SessionMassScore, RemainingMassScore);
+    TotalMassScore += AwardedMassScore;
+
+    const int32 RemainingKillScore = MAX_int32 - TotalKillScore;
+    const int32 AwardedKillScore = FMath::Min(LifeData.Kills, RemainingKillScore);
+    TotalKillScore += AwardedKillScore;
 
     LifeData.RespawnAvailableServerTime
         = ServerTime + FSlitherSettingsRespawn::RespawnDelay;

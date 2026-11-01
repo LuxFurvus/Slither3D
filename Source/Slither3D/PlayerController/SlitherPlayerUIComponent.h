@@ -69,6 +69,8 @@ public:
         const uint32 InLifeId,
         const int32 InKills,
         const int32 InMass,
+        const int32 InTotalKillScore,
+        const int32 InTotalMassScore,
         const int32 InSeconds,
         const bool InSessionActive,
         const double InRespawnAvailableServerTime);

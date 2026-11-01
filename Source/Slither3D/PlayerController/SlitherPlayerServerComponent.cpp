@@ -90,6 +90,8 @@ void USlitherPlayerServerComponent::ClientSessionUpdate_Implementation(
     const uint32 LifeId,
     const int32 Kills,
     const int32 Mass,
+    const int32 TotalKillScore,
+    const int32 TotalMassScore,
     const int32 Seconds,
     const bool SessionActive,
     const double RespawnAvailableServerTime)
@@ -124,6 +126,8 @@ void USlitherPlayerServerComponent::ClientSessionUpdate_Implementation(
         LifeId,
         Kills,
         Mass,
+        TotalKillScore,
+        TotalMassScore,
         Seconds,
         SessionActive,
         RespawnAvailableServerTime);

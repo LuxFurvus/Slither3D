@@ -212,6 +212,8 @@ void USlitherPlayerUIComponent::HandleSessionUpdate(
     const uint32 InLifeId,
     const int32 InKills,
     const int32 InMass,
+    const int32 InTotalKillScore,
+    const int32 InTotalMassScore,
     const int32 InSeconds,
     const bool InSessionActive,
     const double InRespawnAvailableServerTime)
@@ -237,8 +239,6 @@ void USlitherPlayerUIComponent::HandleSessionUpdate(
         CurrentMass = 0;
         CurrentSeconds = 0;
 
-        LastSessionKills = 0;
-        LastSessionMass = 0;
         LastSessionSeconds = 0;
 
         RespawnAvailableServerTime = -1.0;
@@ -274,7 +274,7 @@ void USlitherPlayerUIComponent::HandleSessionUpdate(
 
     if (!InSessionActive)
     {
-        SetSessionResults(InKills, InMass, InSeconds);
+        SetSessionResults(InTotalKillScore, InTotalMassScore, InSeconds);
 
         SessionActive = false;
         StartRequestPending = false;
