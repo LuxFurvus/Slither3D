@@ -25,13 +25,21 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<UUserWidget> PlayerHudWidget = nullptr;
 
+private:
+
+    void CloseWidgets();
+
+    bool ShowWidget(
+        const bool GameplayWidget);
+
+protected:
+
+    void EndPlay(
+        const EEndPlayReason::Type EndPlayReason) override;
+
 public:
 
-    bool InitializeWidgets();
+    bool ShowRestartMenu();
 
-    bool AreWidgetsReady() const;
-
-    void ShowRestartMenu() const;
-
-    void ShowPlayerHud() const;
+    bool ShowPlayerHud();
 };

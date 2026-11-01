@@ -15,10 +15,25 @@ class ASlitherPlayerState : public APlayerState
 
 private:
 
+    int32 PublishedSeconds = 0;
+
     UPROPERTY(Replicated)
     FSlitherPlayerLifeData LifeData;
 
+private:
+
+    ASlitherPlayerState();
+
+    void PublishSessionSeconds(
+        const double ServerTime);
+
+    void NotifySessionUpdate(
+        const bool SessionActive);
+
 public:
+
+    void Tick(
+        const float DeltaSeconds) override;
 
     uint32 GetLifeId() const;
 

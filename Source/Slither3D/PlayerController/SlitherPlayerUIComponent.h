@@ -5,46 +5,20 @@
 
 #include "SlitherPlayerUIComponent.generated.h"
 
+class ASlitherPlayerController;
 
-    DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnStartReadyEvent);
 
-    DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnPlayerWormDeadEvent,
-        const int32, MassNum,
-        const int32, KillNum,
-        const int32, SecondsFromRestart);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnStartReadyEvent);
 
-    DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnSessionValueChangedEvent,
-        const int32, NewValue);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
+    FOnSessionValueChangedEvent,
+    const int32, NewValue);
+
 
 UCLASS()
 class USlitherPlayerUIComponent : public UActorComponent
 {
     GENERATED_BODY()
-
-public:
-
-    UPROPERTY(BlueprintAssignable, Category="SlitherUi",
-        meta=(ToolTip="When the system is ready for the player to send request for a new game"))
-    FOnStartReadyEvent OnReadyToRequestRestart;
-
-    UPROPERTY(BlueprintAssignable, Category="SlitherUi")
-    FOnPlayerWormDeadEvent OnPlayerWormDies;
-
-    UPROPERTY(BlueprintAssignable, Category="SlitherUi",
-        meta=(ToolTip="When some worm bumpdies against the player's worm"))
-    FOnSessionValueChangedEvent OnKill;
-
-    UPROPERTY(BlueprintAssignable, Category="SlitherUi",
-        meta=(ToolTip="When the player's worm increases its mass"))
-    FOnSessionValueChangedEvent OnMassIncreased;
-
-    UPROPERTY(BlueprintAssignable, Category="SlitherUi",
-        meta=(ToolTip="When another second passed on the server"))
-    FOnSessionValueChangedEvent OnSecondPassed;
-
-private:
-
-    USlitherPlayerUIComponent();
 
 private:
 
@@ -52,9 +26,56 @@ private:
     int32 LastSessionMass = 0;
     int32 LastSessionSeconds = 0;
 
-    bool bIsNewGame = false;
+    uint32 CurrentLifeId = 0;
+
+    int32 CurrentKills = 0;
+    int32 CurrentMass = 0;
+    int32 CurrentSeconds = 0;
+
+    double RespawnAvailableServerTime = -1.0;
+
+    bool NewGame = true;
+    bool SessionActive = false;
+    bool StartRequestPending = false;
+    bool ReadyEventSent = false;
 
 public:
+
+    UPROPERTY(BlueprintAssignable, Category = "SlitherUi")
+    FOnStartReadyEvent OnReadyToRequestRestart;
+
+    UPROPERTY(BlueprintAssignable, Category = "SlitherUi")
+    FOnSessionValueChangedEvent OnKill;
+
+    UPROPERTY(BlueprintAssignable, Category = "SlitherUi")
+    FOnSessionValueChangedEvent OnMassIncreased;
+
+    UPROPERTY(BlueprintAssignable, Category = "SlitherUi")
+    FOnSessionValueChangedEvent OnTimeChanged;
+
+private:
+
+    ASlitherPlayerController* GetLocalPlayerController() const;
+
+    bool CanRequestStartGame() const;
+
+public:
+
+    USlitherPlayerUIComponent();
+
+    void UpdateLocalPresentation();
+
+    void HandleSessionUpdate(
+        const uint32 InLifeId,
+        const int32 InKills,
+        const int32 InMass,
+        const int32 InSeconds,
+        const bool InSessionActive,
+        const double InRespawnAvailableServerTime);
+
+    void HandleStartGameRequestResult(
+        const uint32 ExpectedLifeId,
+        const bool Accepted);
 
     void SetSessionResults(
         const int32 InResultKills,
@@ -70,7 +91,6 @@ public:
         int32& FinalMass,
         int32& FinalSeconds) const;
 
-    UFUNCTION(BlueprintCallable, Category="SlitherUi",
-        meta=(ToolTip="The player can call it with the button in RestartMenu widget"))
+    UFUNCTION(BlueprintCallable, Category = "SlitherUi")
     void StartGame();
 };

@@ -86,6 +86,49 @@ bool USlitherPlayerServerComponent::TryNormalizeAimDirection(
     return DirectionWasNormalized;
 }
 
+void USlitherPlayerServerComponent::ClientSessionUpdate_Implementation(
+    const uint32 LifeId,
+    const int32 Kills,
+    const int32 Mass,
+    const int32 Seconds,
+    const bool SessionActive,
+    const double RespawnAvailableServerTime)
+{
+    AActor* OwnerActor = GetOwner();
+
+    const ASlitherPlayerController* PlayerController
+        = Cast<ASlitherPlayerController>(OwnerActor);
+
+    if (!PlayerController)
+    {
+        return;
+    }
+
+    const bool LocalController
+        = PlayerController->IsLocalController();
+
+    if (!LocalController)
+    {
+        return;
+    }
+
+    USlitherPlayerUIComponent* PlayerUIComponent
+        = PlayerController->GetPlayerUIComponent();
+
+    if (!PlayerUIComponent)
+    {
+        return;
+    }
+
+    PlayerUIComponent->HandleSessionUpdate(
+        LifeId,
+        Kills,
+        Mass,
+        Seconds,
+        SessionActive,
+        RespawnAvailableServerTime);
+}
+
 void USlitherPlayerServerComponent::ClientStartGameRequestResult_Implementation(
     const uint32 ExpectedLifeId,
     const bool Accepted)

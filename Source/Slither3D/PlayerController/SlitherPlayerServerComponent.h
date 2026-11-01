@@ -39,6 +39,15 @@ public:
         FVector& NormalizedDirection);
 
     UFUNCTION(Client, Reliable)
+    void ClientSessionUpdate(
+        const uint32 LifeId,
+        const int32 Kills,
+        const int32 Mass,
+        const int32 Seconds,
+        const bool SessionActive,
+        const double RespawnAvailableServerTime);
+
+    UFUNCTION(Client, Reliable)
     void ClientStartGameRequestResult(
         const uint32 ExpectedLifeId,
         const bool Accepted);

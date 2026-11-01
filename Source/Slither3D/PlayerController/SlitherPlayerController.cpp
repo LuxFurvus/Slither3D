@@ -45,6 +45,8 @@ void ASlitherPlayerController::InitializeLocalPresentation() const
     PlayerInputComponent->ConfigureLocalInput();
 
     PlayerCameraComponent->InitializeLocalCamera();
+
+    PlayerUiComponent->UpdateLocalPresentation();
 }
 
 void ASlitherPlayerController::BeginPlay()
@@ -61,6 +63,8 @@ void ASlitherPlayerController::PlayerTick(
 
     PlayerInputComponent->UpdateLocalInput(
         DeltaSeconds, PlayerServerComponent);
+
+    PlayerUiComponent->UpdateLocalPresentation();
 }
 
 void ASlitherPlayerController::ReceivedPlayer()
@@ -76,6 +80,11 @@ void ASlitherPlayerController::UpdateCameraManager(
     PlayerCameraComponent->UpdateCamera(DeltaSeconds);
 
     Super::UpdateCameraManager(DeltaSeconds);
+}
+
+USlitherPlayerServerComponent* ASlitherPlayerController::GetPlayerServerComponent() const
+{
+    return PlayerServerComponent;
 }
 
 USlitherPlayerUIComponent* ASlitherPlayerController::GetPlayerUIComponent() const

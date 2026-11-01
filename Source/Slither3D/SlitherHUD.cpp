@@ -4,24 +4,24 @@
 #include "Blueprint/UserWidget.h"
 
 
-bool ASlitherHUD::AreWidgetsReady() const
+void ASlitherHUD::CloseWidgets()
 {
-    return RestartMenuWidget && PlayerHudWidget;
+    if (RestartMenuWidget)
+    {
+        RestartMenuWidget->RemoveFromParent();
+        RestartMenuWidget = nullptr;
+    }
+
+    if (PlayerHudWidget)
+    {
+        PlayerHudWidget->RemoveFromParent();
+        PlayerHudWidget = nullptr;
+    }
 }
 
-bool ASlitherHUD::InitializeWidgets()
+bool ASlitherHUD::ShowWidget(
+    const bool GameplayWidget)
 {
-    if (const bool WidgetsReady
-        = AreWidgetsReady())
-    {
-        return true;
-    }
-
-    if (!RestartMenuClass || !PlayerHudClass)
-    {
-        return false;
-    }
-
     APlayerController* PlayerController
         = GetOwningPlayerController();
 
@@ -30,73 +30,74 @@ bool ASlitherHUD::InitializeWidgets()
         return false;
     }
 
-    if (const bool LocalController
-            = PlayerController->IsLocalController();
-        !LocalController)
+    const bool LocalController
+        = PlayerController->IsLocalController();
+
+    if (!LocalController)
     {
         return false;
     }
 
-    if (!RestartMenuWidget)
+    const TSubclassOf<UUserWidget> WidgetClass
+        = GameplayWidget ? PlayerHudClass : RestartMenuClass;
+
+    if (!WidgetClass)
     {
-        RestartMenuWidget = CreateWidget<UUserWidget>(
-            PlayerController, RestartMenuClass, NAME_None);
+        return false;
     }
 
-    if (!PlayerHudWidget)
+    TObjectPtr<UUserWidget>& Widget
+        = GameplayWidget ? PlayerHudWidget : RestartMenuWidget;
+
+    if (Widget)
     {
-        PlayerHudWidget = CreateWidget<UUserWidget>(
-            PlayerController, PlayerHudClass, NAME_None);
+        if (const bool Visible
+            = Widget->IsInViewport())
+        {
+            return true;
+        }
     }
 
-    const bool CreatedBothWidgets
-        = AreWidgetsReady();
+    CloseWidgets();
 
-    return CreatedBothWidgets;
+    Widget = CreateWidget<UUserWidget>(
+        PlayerController,
+        WidgetClass,
+        NAME_None);
+
+    if (!Widget)
+    {
+        return false;
+    }
+
+    const bool Added = Widget->AddToPlayerScreen(0);
+
+    if (!Added)
+    {
+        CloseWidgets();
+    }
+
+    return Added;
 }
 
-void ASlitherHUD::ShowRestartMenu() const
+bool ASlitherHUD::ShowRestartMenu()
 {
-    if (const bool WidgetsReady
-            = AreWidgetsReady();
-        !WidgetsReady)
-    {
-        return;
-    }
+    const bool Shown = ShowWidget(false);
 
-    if (const bool PlayerHudVisible
-        = PlayerHudWidget->IsInViewport())
-    {
-        PlayerHudWidget->RemoveFromParent();
-    }
-
-    if (const bool RestartMenuVisible
-            = RestartMenuWidget->IsInViewport();
-        !RestartMenuVisible)
-    {
-        RestartMenuWidget->AddToPlayerScreen(0);
-    }
+    return Shown;
 }
 
-void ASlitherHUD::ShowPlayerHud() const
+bool ASlitherHUD::ShowPlayerHud()
 {
-    if (const bool WidgetsReady
-            = AreWidgetsReady();
-        !WidgetsReady)
-    {
-        return;
-    }
+    const bool Shown = ShowWidget(true);
 
-    if (const bool RestartMenuVisible
-        = RestartMenuWidget->IsInViewport())
-    {
-        RestartMenuWidget->RemoveFromParent();
-    }
+    return Shown;
+}
 
-    if (const bool PlayerHudVisible
-            = PlayerHudWidget->IsInViewport();
-        !PlayerHudVisible)
-    {
-        PlayerHudWidget->AddToPlayerScreen(0);
-    }
+void ASlitherHUD::EndPlay(
+    const EEndPlayReason::Type EndPlayReason)
+{
+    CloseWidgets();
+
+    Super::EndPlay(EndPlayReason);
 }

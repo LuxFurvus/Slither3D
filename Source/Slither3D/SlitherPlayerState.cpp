@@ -1,8 +1,109 @@
 ﻿
 #include "SlitherPlayerState.h"
 
+#include "SlitherGameState.h"
 #include "Net/UnrealNetwork.h"
+#include "PlayerController/SlitherPlayerController.h"
+#include "PlayerController/SlitherPlayerServerComponent.h"
 
+
+ASlitherPlayerState::ASlitherPlayerState()
+{
+    PrimaryActorTick.bCanEverTick = true;
+    PrimaryActorTick.bStartWithTickEnabled = false;
+}
+
+void ASlitherPlayerState::PublishSessionSeconds(
+    const double ServerTime)
+{
+    const double Duration
+        = GetLifeDuration(ServerTime);
+
+    const int32 CompleteSeconds
+        = FMath::FloorToInt(Duration);
+
+    while (PublishedSeconds < CompleteSeconds)
+    {
+        ++PublishedSeconds;
+
+        NotifySessionUpdate(true);
+    }
+}
+
+void ASlitherPlayerState::NotifySessionUpdate(
+    const bool SessionActive)
+{
+    const bool Authority = HasAuthority();
+
+    if (!Authority || LifeData.LifeId == 0)
+    {
+        return;
+    }
+
+    AActor* OwnerActor = GetOwner();
+
+    ASlitherPlayerController* PlayerController
+        = Cast<ASlitherPlayerController>(OwnerActor);
+
+    if (!PlayerController)
+    {
+        return;
+    }
+
+    USlitherPlayerServerComponent* ServerComponent
+        = PlayerController->GetPlayerServerComponent();
+
+    if (!ServerComponent)
+    {
+        return;
+    }
+
+    const int32 AdditionalMass
+        = LifeData.Mass - FSlitherSettingsGrowth::InitialMass;
+
+    const int32 DisplayMass = FMath::Max(AdditionalMass, 0);
+
+    ServerComponent->ClientSessionUpdate(
+        LifeData.LifeId,
+        LifeData.Kills,
+        DisplayMass,
+        PublishedSeconds,
+        SessionActive,
+        LifeData.RespawnAvailableServerTime);
+}
+
+void ASlitherPlayerState::Tick(
+    const float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+
+    const bool Authority = HasAuthority();
+
+    if (!Authority || LifeData.State != ESlitherLifeState::Alive)
+    {
+        return;
+    }
+
+    const UWorld* ThisWorld = GetWorld();
+
+    if (!ThisWorld)
+    {
+        return;
+    }
+
+    const ASlitherGameState* GameState
+        = ThisWorld->GetGameState<ASlitherGameState>();
+
+    if (!GameState)
+    {
+        return;
+    }
+
+    const double ServerTime
+        = GameState->GetServerWorldTimeSeconds();
+
+    PublishSessionSeconds(ServerTime);
+}
 
 uint32 ASlitherPlayerState::GetLifeId() const
 {
@@ -54,6 +155,7 @@ void ASlitherPlayerState::AddKill(const uint32 ExpectedLifeId)
 
     ++LifeData.Kills;
     ForceNetUpdate();
+    NotifySessionUpdate(true);
 }
 
 int32 ASlitherPlayerState::AddMass(const int32 Nutrition)
@@ -76,6 +178,8 @@ int32 ASlitherPlayerState::AddMass(const int32 Nutrition)
 
     LifeData.Mass += AcceptedMass;
     ForceNetUpdate();
+    NotifySessionUpdate(true);
+
     return AcceptedMass;
 }
 
@@ -113,9 +217,11 @@ bool ASlitherPlayerState::TryBeginNextLife(
     const uint32 ExpectedLifeId,
     const double SpawnServerTime)
 {
-    const bool HasServerAuthority = HasAuthority();
+    const bool HasServerAuthority
+        = HasAuthority();
 
-    if (!HasServerAuthority || LifeData.LifeId != ExpectedLifeId
+    if (!HasServerAuthority
+        || LifeData.LifeId != ExpectedLifeId
         || LifeData.State != ESlitherLifeState::WaitingForSpawn
         || SpawnServerTime < 0.0)
     {
@@ -127,7 +233,15 @@ bool ASlitherPlayerState::TryBeginNextLife(
     NewLifeData.State = ESlitherLifeState::Alive;
     NewLifeData.SpawnServerTime = SpawnServerTime;
     LifeData = NewLifeData;
+
+    PublishedSeconds = 0;
+
+    SetActorTickEnabled(true);
+
     ForceNetUpdate();
+
+    NotifySessionUpdate(true);
+
     return true;
 }
 
@@ -168,9 +282,17 @@ void ASlitherPlayerState::FinalizeLifeDeath(
     }
 
     LifeData.DeathServerTime = ServerTime;
-    LifeData.RespawnAvailableServerTime =
-        ServerTime + FSlitherSettingsRespawn::RespawnDelay;
+
+    LifeData.RespawnAvailableServerTime
+        = ServerTime + FSlitherSettingsRespawn::RespawnDelay;
+
+    PublishSessionSeconds(ServerTime);
+
+    SetActorTickEnabled(false);
+
     ForceNetUpdate();
+
+    NotifySessionUpdate(false);
 }
 
 double ASlitherPlayerState::GetLifeDuration(
