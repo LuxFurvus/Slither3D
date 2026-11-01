@@ -127,6 +127,17 @@ void ASlitherGameMode::StartPlay()
     Super::StartPlay();
 
     AActor::SetActorTickEnabled(true);
+
+    if (const UWorld* ThisWorld = GetWorld())
+    {
+        ASlitherGameState* SlitherGameState =
+            ThisWorld->GetGameState<ASlitherGameState>();
+
+        if (SlitherGameState)
+        {
+            SlitherGameState->MarkWorldReady();
+        }
+    }
 }
 
 void ASlitherGameMode::Tick(const float DeltaSeconds)
@@ -152,9 +163,9 @@ void ASlitherGameMode::Tick(const float DeltaSeconds)
         DeltaSeconds, ArenaActor, WormPawns, FoodManagerComponent,
         WormCollisionComponent, WormSpawnComponent);
 
-    const double ServerTime = GetSpawnServerTime();
-
-    if (ServerTime >= 0.0)
+    if (const double ServerTime
+            = GetSpawnServerTime();
+        ServerTime >= 0.0)
     {
         ProcessSpawnRequests(ServerTime);
     }
