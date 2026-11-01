@@ -2,6 +2,7 @@
 #pragma once
 
 #include "GameFramework/Pawn.h"
+#include "Math/Color.h"
 
 #include "SlitherWormMovementTypes.h"
 
@@ -10,6 +11,8 @@
 class ASlitherArena;
 class USlitherBodyComponent;
 class UInstancedStaticMeshComponent;
+class UMaterialInstanceDynamic;
+class UMaterialInterface;
 class USlitherWormMovementComponent;
 class USlitherWormReplicationComponent;
 class USlitherWormVisualComponent;
@@ -25,11 +28,19 @@ class ASlitherWormPawn : public APawn
 
 private:
 
+    const FName WormColorParameterName = FName("WormColor");
+
     UPROPERTY(ReplicatedUsing = OnRep_LifeId)
     uint32 LifeId = 0;
 
+    UPROPERTY(ReplicatedUsing = OnRep_WormColor)
+    FLinearColor WormColor = FLinearColor::White;
+
     UPROPERTY(EditDefaultsOnly, Category = "Worm")
     TObjectPtr<UMaterialInterface> WormTailMaterial = nullptr;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UMaterialInstanceDynamic> WormTailDynamicMaterial = nullptr;
 
     UPROPERTY(VisibleAnywhere, Category = "Worm")
     TObjectPtr<USphereComponent> HeadCollision = nullptr;
@@ -59,8 +70,13 @@ private:
 
     ASlitherWormPawn();
 
+    void UpdateTailMaterial();
+
     UFUNCTION()
     void OnRep_LifeId() const;
+
+    UFUNCTION()
+    void OnRep_WormColor();
 
 protected:
 

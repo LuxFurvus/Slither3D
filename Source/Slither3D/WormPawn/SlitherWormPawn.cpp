@@ -7,6 +7,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Net/UnrealNetwork.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -238,11 +239,49 @@ void ASlitherWormPawn::PublishSnapshot(
         SimulationFrame, ServerTime, CurrentSpeed);
 }
 
+void ASlitherWormPawn::UpdateTailMaterial()
+{
+    if (const ENetMode NetMode = GetNetMode();
+        NetMode == NM_DedicatedServer
+        || !BodyMesh)
+    {
+        return;
+    }
+
+    UMaterialInterface* Material
+        = WormTailMaterial.Get();
+
+    if (!Material)
+    {
+        return;
+    }
+
+    if (!WormTailDynamicMaterial)
+    {
+        WormTailDynamicMaterial
+            = BodyMesh->CreateDynamicMaterialInstance(
+                0, Material);
+    }
+
+    if (!WormTailDynamicMaterial)
+    {
+        return;
+    }
+
+    WormTailDynamicMaterial->SetVectorParameterValue(
+        WormColorParameterName, WormColor);
+}
+
 void ASlitherWormPawn::OnRep_LifeId() const
 {
     WormBodyComponent->ResetForLife(LifeId);
     WormVisualComponent->ResetForLife(LifeId);
     WormReplicationComponent->ProcessLatestSnapshot();
+}
+
+void ASlitherWormPawn::OnRep_WormColor()
+{
+    UpdateTailMaterial();
 }
 
 void ASlitherWormPawn::PostInitializeComponents()
@@ -257,6 +296,13 @@ void ASlitherWormPawn::BeginPlay()
 {
     Super::BeginPlay();
 
+    if (const bool HasServerAuthority
+        = HasAuthority())
+    {
+        WormColor = FLinearColor::MakeRandomColor();
+    }
+
+    UpdateTailMaterial();
     WormBodyComponent->ResetForLife(LifeId);
     WormVisualComponent->InitializeVisualState();
     WormReplicationComponent->ProcessLatestSnapshot();
@@ -281,4 +327,5 @@ void ASlitherWormPawn::GetLifetimeReplicatedProps(
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
     DOREPLIFETIME(ASlitherWormPawn, LifeId);
+    DOREPLIFETIME(ASlitherWormPawn, WormColor);
 }
