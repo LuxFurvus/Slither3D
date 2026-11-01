@@ -4,6 +4,7 @@
 #include "SlitherPlayerCameraComponent.h"
 #include "SlitherPlayerInputComponent.h"
 #include "SlitherPlayerServerComponent.h"
+#include "SlitherPlayerUIComponent.h"
 
 
 ASlitherPlayerController::ASlitherPlayerController()
@@ -20,6 +21,10 @@ ASlitherPlayerController::ASlitherPlayerController()
 
     PlayerServerComponent
         = CreateDefaultSubobject<USlitherPlayerServerComponent>(
+            TEXT("PlayerServerComponent"));
+
+    PlayerUiComponent
+        = CreateDefaultSubobject<USlitherPlayerUIComponent>(
             TEXT("PlayerServerComponent"));
 }
 

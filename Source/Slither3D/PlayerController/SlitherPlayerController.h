@@ -5,6 +5,7 @@
 
 #include "SlitherPlayerController.generated.h"
 
+class USlitherPlayerUIComponent;
 class USlitherPlayerCameraComponent;
 class USlitherPlayerInputComponent;
 class USlitherPlayerServerComponent;
@@ -24,6 +25,9 @@ private:
 
     UPROPERTY()
     TObjectPtr<USlitherPlayerServerComponent> PlayerServerComponent = nullptr;
+
+    UPROPERTY()
+    TObjectPtr<USlitherPlayerUIComponent> PlayerUiComponent = nullptr;
 
 private:
 
