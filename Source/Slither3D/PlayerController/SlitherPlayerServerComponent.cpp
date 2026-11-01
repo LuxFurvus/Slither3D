@@ -123,7 +123,7 @@ void USlitherPlayerServerComponent::ServerSubmitInput_Implementation(
     }
 
     APawn* CurrentPawn = PlayerController->GetPawn();
-    ASlitherWormPawn* WormPawn
+    const ASlitherWormPawn* WormPawn
         = Cast<ASlitherWormPawn>(CurrentPawn);
 
     if (!WormPawn)
@@ -159,15 +159,16 @@ void USlitherPlayerServerComponent::ServerSubmitInput_Implementation(
         return;
     }
 
-    WormPawn->SubmitInput(
+    (void) WormPawn->SubmitInput(
         LifeId, Sequence, NormalizedDirection, WantsBoost, InputTime);
 }
 
-void USlitherPlayerServerComponent::ServerRequestRespawn_Implementation(
-    const uint32 LifeId)
+void USlitherPlayerServerComponent::ServerRequestStartGame_Implementation(
+    const uint32 ExpectedLifeId)
 {
     AActor* OwnerActor = GetOwner();
-    APlayerController* PlayerController = Cast<APlayerController>(OwnerActor);
+    APlayerController* PlayerController
+        = Cast<APlayerController>(OwnerActor);
 
     if (!PlayerController)
     {
@@ -175,7 +176,7 @@ void USlitherPlayerServerComponent::ServerRequestRespawn_Implementation(
     }
 
     const bool Authority = PlayerController->HasAuthority();
-    UWorld* ThisWorld = GetWorld();
+    const UWorld* ThisWorld = GetWorld();
 
     if (!Authority || !ThisWorld)
     {
@@ -187,7 +188,7 @@ void USlitherPlayerServerComponent::ServerRequestRespawn_Implementation(
 
     if (SlitherGameMode)
     {
-        SlitherGameMode->TryRequestRespawn(PlayerController, LifeId);
+        SlitherGameMode->TryRequestStartGame(PlayerController, ExpectedLifeId);
     }
 }
 

@@ -57,7 +57,7 @@ private:
 
     double GetSpawnServerTime() const;
 
-    ASlitherPlayerState* GetSpawnPlayerState(AController* Controller) const;
+    ASlitherPlayerState* GetSpawnPlayerState(const AController* InController) const;
 
     int32 FindSpawnRequest(const AController* Controller) const;
 
@@ -85,7 +85,7 @@ public:
 
     void RestartPlayer(AController* NewPlayer) override;
 
-    bool TryRequestRespawn(AController* Controller, const uint32 LifeId);
+    bool TryRequestStartGame(AController* InController, const uint32 ExpectedLifeId);
 
     void Logout(AController* Exiting) override;
 

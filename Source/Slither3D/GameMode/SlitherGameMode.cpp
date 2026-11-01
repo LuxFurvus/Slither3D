@@ -193,18 +193,17 @@ double ASlitherGameMode::GetSpawnServerTime() const
 }
 
 ASlitherPlayerState* ASlitherGameMode::GetSpawnPlayerState(
-    AController* Controller) const
+    const AController* InController) const
 {
-    const bool Authority = HasAuthority();
-
-    if (!Authority || EndingPlay || !Controller)
+    if (const bool Authority = HasAuthority();
+        !Authority || EndingPlay || !InController)
     {
         return nullptr;
     }
 
-    const bool BeingDestroyed = Controller->IsActorBeingDestroyed();
-    const bool IsPlayer = Controller->IsPlayerController();
-    const UWorld* ControllerWorld = Controller->GetWorld();
+    const bool BeingDestroyed = InController->IsActorBeingDestroyed();
+    const bool IsPlayer = InController->IsPlayerController();
+    const UWorld* ControllerWorld = InController->GetWorld();
     const UWorld* ThisWorld = GetWorld();
 
     if (BeingDestroyed || !IsPlayer || ControllerWorld != ThisWorld)
@@ -213,7 +212,7 @@ ASlitherPlayerState* ASlitherGameMode::GetSpawnPlayerState(
     }
 
     ASlitherPlayerState* PlayerState =
-        Controller->GetPlayerState<ASlitherPlayerState>();
+        InController->GetPlayerState<ASlitherPlayerState>();
 
     if (!PlayerState)
     {
@@ -223,7 +222,7 @@ ASlitherPlayerState* ASlitherGameMode::GetSpawnPlayerState(
     const bool StateBeingDestroyed = PlayerState->IsActorBeingDestroyed();
     const AActor* StateOwner = PlayerState->GetOwner();
 
-    if (StateBeingDestroyed || StateOwner != Controller)
+    if (StateBeingDestroyed || StateOwner != InController)
     {
         return nullptr;
     }
@@ -251,7 +250,7 @@ int32 ASlitherGameMode::FindSpawnRequest(const AController* Controller) const
 bool ASlitherGameMode::IsSpawnRequestCurrent(
     const FSlitherSpawnRequest& Request) const
 {
-    AController* Controller = Request.Controller.Get();
+    const AController* Controller = Request.Controller.Get();
     const ASlitherPlayerState* ExpectedState = Request.PlayerState.Get();
 
     if (!Controller || !ExpectedState || EndingPlay)
@@ -331,18 +330,19 @@ bool ASlitherGameMode::TrySpawnRequest(const FSlitherSpawnRequest& Request)
 
     AController* Controller = Request.Controller.Get();
     ASlitherPlayerState* PlayerState = Request.PlayerState.Get();
-    const APawn* ExistingPawn = Controller->GetPawn();
 
-    if (ExistingPawn)
+    if (const APawn* ExistingPawn
+        = Controller->GetPawn())
     {
         return false;
     }
 
     const TOptional<FTransform> Candidate =
         WormSpawnComponent->TryGetSpawnTransform(ArenaActor);
-    const bool Found = Candidate.IsSet();
 
-    if (!Found)
+    if (const bool Found
+            = Candidate.IsSet();
+        !Found)
     {
         return false;
     }
@@ -440,19 +440,40 @@ bool ASlitherGameMode::TrySpawnRequest(const FSlitherSpawnRequest& Request)
     return true;
 }
 
-bool ASlitherGameMode::TryRequestRespawn(
-    AController* Controller,
-    const uint32 LifeId)
+bool ASlitherGameMode::TryRequestStartGame(
+    AController* InController,
+    const uint32 ExpectedLifeId)
 {
-    ASlitherPlayerState* PlayerState = GetSpawnPlayerState(Controller);
+    ASlitherPlayerState* PlayerState
+        = GetSpawnPlayerState(InController);
 
-    if (!PlayerState || LifeId == 0)
+    if (!PlayerState)
     {
         return false;
     }
 
-    const APawn* ExistingPawn = Controller->GetPawn();
-    const int32 RequestIndex = FindSpawnRequest(Controller);
+    const UWorld* ThisWorld = GetWorld();
+    if (!ThisWorld)
+    {
+        return false;
+    }
+
+    const ASlitherGameState* SlitherGameState
+        = ThisWorld->GetGameState<ASlitherGameState>();
+    if (!SlitherGameState)
+    {
+        return false;
+    }
+
+    if (const bool WorldReady
+            = SlitherGameState->IsWorldReady();
+        !WorldReady)
+    {
+        return false;
+    }
+
+    const APawn* ExistingPawn = InController->GetPawn();
+    const int32 RequestIndex = FindSpawnRequest(InController);
     const double ServerTime = GetSpawnServerTime();
 
     if (ExistingPawn || RequestIndex != INDEX_NONE || ServerTime < 0.0)
@@ -460,7 +481,17 @@ bool ASlitherGameMode::TryRequestRespawn(
         return false;
     }
 
-    const bool Accepted = PlayerState->TryQueueRespawn(LifeId, ServerTime);
+    bool Accepted = false;
+
+    if (ExpectedLifeId == 0)
+    {
+        Accepted = PlayerState->TryQueueFirstSpawn();
+    }
+    else
+    {
+        Accepted = PlayerState->TryQueueRespawn(
+            ExpectedLifeId, ServerTime);
+    }
 
     if (!Accepted)
     {
@@ -468,11 +499,11 @@ bool ASlitherGameMode::TryRequestRespawn(
     }
 
     FSlitherSpawnRequest Request;
-    Request.Controller = Controller;
+    Request.Controller = InController;
     Request.PlayerState = PlayerState;
-    Request.ExpectedLifeId = LifeId;
+    Request.ExpectedLifeId = ExpectedLifeId;
     Request.NextAttemptServerTime = ServerTime;
-    SpawnRequests.Add(Request);
+    SpawnRequests.Emplace(Request);
     return true;
 }
 
@@ -514,7 +545,7 @@ void ASlitherGameMode::ProcessSpawnRequests(const double ServerTime)
             continue;
         }
 
-        AController* Controller = Request.Controller.Get();
+        const AController* Controller = Request.Controller.Get();
         const int32 Index = FindSpawnRequest(Controller);
 
         if (SpawnRequests[Index].Processing
@@ -524,13 +555,13 @@ void ASlitherGameMode::ProcessSpawnRequests(const double ServerTime)
         }
 
         SpawnRequests[Index].Processing = true;
-        const bool Spawned = TrySpawnRequest(Request);
 
-        if (!Spawned)
+        if (const bool Spawned
+                = TrySpawnRequest(Request);
+            !Spawned)
         {
-            const bool StillCurrent = IsSpawnRequestCurrent(Request);
-
-            if (StillCurrent)
+            if (const bool StillCurrent
+                = IsSpawnRequestCurrent(Request))
             {
                 const int32 RemainingIndex = FindSpawnRequest(Controller);
                 SpawnRequests[RemainingIndex].Processing = false;
@@ -547,17 +578,17 @@ void ASlitherGameMode::Logout(AController* Exiting)
 {
     if (Exiting)
     {
-        const int32 RequestIndex = FindSpawnRequest(Exiting);
-
-        if (RequestIndex != INDEX_NONE)
+        if (const int32 RequestIndex
+                = FindSpawnRequest(Exiting);
+            RequestIndex != INDEX_NONE)
         {
             SpawnRequests.RemoveAt(RequestIndex, 1, EAllowShrinking::No);
         }
 
         APawn* ExistingPawn = Exiting->GetPawn();
-        ASlitherWormPawn* WormPawn = Cast<ASlitherWormPawn>(ExistingPawn);
 
-        if (WormPawn)
+        if (const ASlitherWormPawn* WormPawn
+            = Cast<ASlitherWormPawn>(ExistingPawn))
         {
             WormPawn->ResetInputState();
             WormSpawnComponent->UnregisterWormPawn(WormPawn);
@@ -598,30 +629,30 @@ void ASlitherGameMode::RestartPlayer(AController* NewPlayer)
     Request.PlayerState = PlayerState;
     const double ServerTime = GetSpawnServerTime();
     Request.NextAttemptServerTime = FMath::Max(ServerTime, 0.0);
-    SpawnRequests.Add(Request);
+    SpawnRequests.Emplace(Request);
 }
 
 APawn* ASlitherGameMode::SpawnDefaultPawnAtTransform_Implementation(
     AController* NewPlayer,
     const FTransform& SpawnTransform)
 {
-    const ASlitherPlayerState* PlayerState = GetSpawnPlayerState(NewPlayer);
-
-    if (!PlayerState)
+    if (const ASlitherPlayerState* PlayerState
+            = GetSpawnPlayerState(NewPlayer);
+        !PlayerState)
     {
         return nullptr;
     }
 
-    const int32 RequestIndex = FindSpawnRequest(NewPlayer);
-
-    if (RequestIndex == INDEX_NONE || !SpawnRequests[RequestIndex].Processing)
+    if (const int32 RequestIndex
+            = FindSpawnRequest(NewPlayer);
+        RequestIndex == INDEX_NONE
+        || !SpawnRequests[RequestIndex].Processing)
     {
         return nullptr;
     }
 
-    const APawn* ExistingPawn = NewPlayer->GetPawn();
-
-    if (ExistingPawn)
+    if (const APawn* ExistingPawn
+        = NewPlayer->GetPawn())
     {
         return nullptr;
     }

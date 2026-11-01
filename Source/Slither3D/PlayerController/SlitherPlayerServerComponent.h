@@ -39,7 +39,7 @@ public:
         FVector& NormalizedDirection);
 
     UFUNCTION(Server, Reliable)
-    void ServerRequestRespawn(uint32 LifeId);
+    void ServerRequestStartGame(const uint32 ExpectedLifeId);
 
     UFUNCTION(Server, Unreliable)
     void ServerSubmitInput(
