@@ -1,8 +1,6 @@
 ﻿
 #include "SlitherPlayerState.h"
 
-#include "Net/UnrealNetwork.h"
-
 #include "SlitherPlayerLifeComponent.h"
 #include "SlitherPlayerSessionStatsComponent.h"
 #include "Slither3D/SlitherGameState.h"
@@ -27,18 +25,14 @@ ASlitherPlayerState::ASlitherPlayerState()
 }
 
 void ASlitherPlayerState::PublishSessionSeconds(
-    const double ServerTime)
+    const double ServerTime) const
 {
     const double Duration
-        = GetLifeDuration(ServerTime);
+        = LifeComponent->GetLifeDuration(ServerTime);
 
-    const int32 CompleteSeconds
-        = FMath::FloorToInt(Duration);
-
-    while (PublishedSeconds < CompleteSeconds)
+    while (const bool Advanced
+        = SessionStatsComponent->TryAdvancePublishedSeconds(Duration))
     {
-        ++PublishedSeconds;
-
         NotifySessionUpdate(true);
     }
 }
@@ -48,7 +42,10 @@ void ASlitherPlayerState::NotifySessionUpdate(
 {
     const bool Authority = HasAuthority();
 
-    if (!Authority || LifeData.LifeId == 0)
+    const FSlitherPlayerLifeData& CurrentLifeData
+        = LifeComponent->GetLifeData();
+
+    if (!Authority || CurrentLifeData.LifeId == 0)
     {
         return;
     }
@@ -71,20 +68,29 @@ void ASlitherPlayerState::NotifySessionUpdate(
         return;
     }
 
-    const int32 AdditionalMass
-        = LifeData.Mass - FSlitherSettingsGrowth::InitialMass;
+    const uint32 LifeId = CurrentLifeData.LifeId;
+    const int32 Kills = CurrentLifeData.Kills;
 
-    const int32 DisplayMass = FMath::Max(AdditionalMass, 0);
+    const int32 DisplayMass
+        = SessionStatsComponent->CalculateDisplayMass(CurrentLifeData);
+    const int32 TotalKillScore
+        = SessionStatsComponent->GetTotalKillScore();
+    const int32 TotalMassScore
+        = SessionStatsComponent->GetTotalMassScore();
+    const int32 PublishedSeconds
+        = SessionStatsComponent->GetPublishedSeconds();
+    const double RespawnAvailableServerTime
+        = CurrentLifeData.RespawnAvailableServerTime;
 
     ServerComponent->ClientSessionUpdate(
-        LifeData.LifeId,
-        LifeData.Kills,
+        LifeId,
+        Kills,
         DisplayMass,
         TotalKillScore,
         TotalMassScore,
         PublishedSeconds,
         SessionActive,
-        LifeData.RespawnAvailableServerTime);
+        RespawnAvailableServerTime);
 }
 
 void ASlitherPlayerState::Tick(
@@ -94,7 +100,9 @@ void ASlitherPlayerState::Tick(
 
     const bool Authority = HasAuthority();
 
-    if (!Authority || LifeData.State != ESlitherLifeState::Alive)
+    const bool Alive = LifeComponent->IsAlive();
+
+    if (!Authority || !Alive)
     {
         return;
     }
@@ -122,63 +130,40 @@ void ASlitherPlayerState::Tick(
 
 uint32 ASlitherPlayerState::GetLifeId() const
 {
-    return LifeData.LifeId;
+    return LifeComponent->GetLifeId();
 }
 
 int32 ASlitherPlayerState::GetMass() const
 {
-    return LifeData.Mass;
+    return LifeComponent->GetMass();
 }
 
 bool ASlitherPlayerState::IsAlive() const
 {
-    return LifeData.State == ESlitherLifeState::Alive;
+    return LifeComponent->IsAlive();
 }
 
 int32 ASlitherPlayerState::GetKills() const
 {
-    return LifeData.Kills;
+    return LifeComponent->GetKills();
 }
 
 bool ASlitherPlayerState::TryEndLife(
-    const uint32 ExpectedLifeId)
+    const uint32 ExpectedLifeId) const
 {
-    const bool HasServerAuthority
-        = HasAuthority();
-
-    if (!HasServerAuthority
-        || LifeData.State != ESlitherLifeState::Alive
-        || ExpectedLifeId == 0
-        || LifeData.LifeId != ExpectedLifeId)
-    {
-        return false;
-    }
-
-    LifeData.State = ESlitherLifeState::Dead;
-
-    return true;
+    return LifeComponent->TryEndLife(ExpectedLifeId);
 }
 
 void ASlitherPlayerState::AddKill(
     const uint32 ExpectedLifeId)
 {
-    const bool HasServerAuthority = HasAuthority();
+    const bool Awarded = LifeComponent->AddKill(ExpectedLifeId);
 
-    const bool CanAwardKill
-        = LifeData.State == ESlitherLifeState::Alive
-        || (LifeData.State == ESlitherLifeState::Dead
-            && LifeData.DeathServerTime < 0.0);
-
-    if (!HasServerAuthority
-        || !CanAwardKill
-        || ExpectedLifeId == 0
-        || LifeData.LifeId != ExpectedLifeId
-        || LifeData.Kills == MAX_int32)
+    if (!Awarded)
     {
         return;
     }
 
-    ++LifeData.Kills;
     ForceNetUpdate();
     NotifySessionUpdate(true);
 }
@@ -186,82 +171,47 @@ void ASlitherPlayerState::AddKill(
 int32 ASlitherPlayerState::AddMass(
     const int32 Nutrition)
 {
-    const bool HasServerAuthority = HasAuthority();
-
-    if (!HasServerAuthority
-        || LifeData.State != ESlitherLifeState::Alive
-        || Nutrition <= 0)
-    {
-        return 0;
-    }
-
-    const int32 RemainingMass = MAX_int32 - LifeData.Mass;
-    const int32 AcceptedMass = FMath::Min(Nutrition, RemainingMass);
+    const int32 AcceptedMass = LifeComponent->AddMass(Nutrition);
 
     if (AcceptedMass <= 0)
     {
         return 0;
     }
 
-    LifeData.Mass += AcceptedMass;
     ForceNetUpdate();
     NotifySessionUpdate(true);
 
     return AcceptedMass;
 }
 
-void ASlitherPlayerState::GetLifetimeReplicatedProps(
-    TArray<FLifetimeProperty>& OutLifetimeProps) const
-{
-    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-
-    DOREPLIFETIME(ASlitherPlayerState, LifeData);
-}
-
 const FSlitherPlayerLifeData& ASlitherPlayerState::GetLifeData() const
 {
-    return LifeData;
+    return LifeComponent->GetLifeData();
 }
 
 bool ASlitherPlayerState::IsWaitingForSpawn() const
 {
-    return LifeData.State == ESlitherLifeState::WaitingForSpawn;
+    return LifeComponent->IsWaitingForSpawn();
 }
 
 uint32 ASlitherPlayerState::CalculateNextLifeId() const
 {
-    uint32 NextLifeId = LifeData.LifeId + 1;
-
-    if (NextLifeId == 0)
-    {
-        ++NextLifeId;
-    }
-
-    return NextLifeId;
+    return LifeComponent->CalculateNextLifeId();
 }
 
 bool ASlitherPlayerState::TryBeginNextLife(
     const uint32 ExpectedLifeId,
     const double SpawnServerTime)
 {
-    const bool HasServerAuthority
-        = HasAuthority();
+    const bool BeganLife = LifeComponent->TryBeginNextLife(
+        ExpectedLifeId, SpawnServerTime);
 
-    if (!HasServerAuthority
-        || LifeData.LifeId != ExpectedLifeId
-        || LifeData.State != ESlitherLifeState::WaitingForSpawn
-        || SpawnServerTime < 0.0)
+    if (!BeganLife)
     {
         return false;
     }
 
-    FSlitherPlayerLifeData NewLifeData;
-    NewLifeData.LifeId = CalculateNextLifeId();
-    NewLifeData.State = ESlitherLifeState::Alive;
-    NewLifeData.SpawnServerTime = SpawnServerTime;
-    LifeData = NewLifeData;
-
-    PublishedSeconds = 0;
+    SessionStatsComponent->ResetForNextLife();
 
     SetActorTickEnabled(true);
 
@@ -276,19 +226,14 @@ bool ASlitherPlayerState::TryQueueRespawn(
     const uint32 ExpectedLifeId,
     const double ServerTime)
 {
-    const bool HasServerAuthority = HasAuthority();
+    const bool Queued = LifeComponent->TryQueueRespawn(
+        ExpectedLifeId, ServerTime);
 
-    if (!HasServerAuthority || ExpectedLifeId == 0
-        || LifeData.LifeId != ExpectedLifeId
-        || LifeData.State != ESlitherLifeState::Dead
-        || LifeData.DeathServerTime < 0.0
-        || LifeData.RespawnAvailableServerTime < 0.0
-        || ServerTime < LifeData.RespawnAvailableServerTime)
+    if (!Queued)
     {
         return false;
     }
 
-    LifeData.State = ESlitherLifeState::WaitingForSpawn;
     ForceNetUpdate();
     return true;
 }
@@ -297,35 +242,17 @@ void ASlitherPlayerState::FinalizeLifeDeath(
     const uint32 ExpectedLifeId,
     const double ServerTime)
 {
-    const bool HasServerAuthority = HasAuthority();
+    const bool Finalized = LifeComponent->FinalizeLifeDeath(
+        ExpectedLifeId, ServerTime);
 
-    if (!HasServerAuthority || ExpectedLifeId == 0
-        || LifeData.LifeId != ExpectedLifeId
-        || LifeData.State != ESlitherLifeState::Dead
-        || LifeData.DeathServerTime >= 0.0
-        || ServerTime < LifeData.SpawnServerTime)
+    if (!Finalized)
     {
         return;
     }
 
-    LifeData.DeathServerTime = ServerTime;
-
-    const int32 SessionMassScore
-        = LifeData.Mass - FSlitherSettingsGrowth::InitialMass;
-    const int32 RemainingMassScore
-        = MAX_int32 - TotalMassScore;
-    const int32 AwardedMassScore
-        = FMath::Min(SessionMassScore, RemainingMassScore);
-    TotalMassScore += AwardedMassScore;
-
-    const int32 RemainingKillScore
-        = MAX_int32 - TotalKillScore;
-    const int32 AwardedKillScore
-        = FMath::Min(LifeData.Kills, RemainingKillScore);
-    TotalKillScore += AwardedKillScore;
-
-    LifeData.RespawnAvailableServerTime
-        = ServerTime + FSlitherSettingsRespawn::RespawnDelay;
+    const FSlitherPlayerLifeData& CompletedLife
+        = LifeComponent->GetLifeData();
+    SessionStatsComponent->RecordCompletedLife(CompletedLife);
 
     PublishSessionSeconds(ServerTime);
 
@@ -339,57 +266,23 @@ void ASlitherPlayerState::FinalizeLifeDeath(
 double ASlitherPlayerState::GetLifeDuration(
     const double ServerTime) const
 {
-    if (LifeData.LifeId == 0
-        || LifeData.SpawnServerTime < 0.0)
-    {
-        return 0.0;
-    }
-
-    const double EndTime
-        = LifeData.State == ESlitherLifeState::Alive
-        ? ServerTime : LifeData.DeathServerTime;
-
-    const double Duration
-        = EndTime - LifeData.SpawnServerTime;
-    const double NonnegativeDuration
-        = FMath::Max(Duration, 0.0);
-
-    return NonnegativeDuration;
+    return LifeComponent->GetLifeDuration(ServerTime);
 }
 
 double ASlitherPlayerState::GetRespawnRemaining(
     const double ServerTime) const
 {
-    if (LifeData.LifeId == 0
-        || LifeData.State == ESlitherLifeState::Alive
-        || LifeData.RespawnAvailableServerTime < 0.0)
-    {
-        return 0.0;
-    }
-
-    const double Remaining
-        = LifeData.RespawnAvailableServerTime - ServerTime;
-
-    const double NonnegativeRemaining
-        = FMath::Max(Remaining, 0.0);
-
-    return NonnegativeRemaining;
+    return LifeComponent->GetRespawnRemaining(ServerTime);
 }
 
 bool ASlitherPlayerState::TryQueueFirstSpawn()
 {
-    const bool HasServerAuthority
-        = HasAuthority();
-
-    if (!HasServerAuthority
-        || LifeData.LifeId != 0
-        || LifeData.State != ESlitherLifeState::ReadyToStart)
+    if (const bool Queued
+            = LifeComponent->TryQueueFirstSpawn();
+        !Queued)
     {
         return false;
     }
-
-    LifeData.State
-        = ESlitherLifeState::WaitingForSpawn;
 
     ForceNetUpdate();
 

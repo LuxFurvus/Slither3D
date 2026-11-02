@@ -18,27 +18,18 @@ class ASlitherPlayerState : public APlayerState
 
 private:
 
-    int32 PublishedSeconds = 0;
-
-    int32 TotalMassScore = 0;
-
-    int32 TotalKillScore = 0;
-
     UPROPERTY()
     TObjectPtr<USlitherPlayerLifeComponent> LifeComponent = nullptr;
 
     UPROPERTY()
     TObjectPtr<USlitherPlayerSessionStatsComponent> SessionStatsComponent = nullptr;
 
-    UPROPERTY(Replicated)
-    FSlitherPlayerLifeData LifeData;
-
 private:
 
     ASlitherPlayerState();
 
     void PublishSessionSeconds(
-        const double ServerTime);
+        const double ServerTime) const;
 
     void NotifySessionUpdate(
         const bool SessionActive) const;
@@ -57,7 +48,7 @@ public:
     int32 GetKills() const;
 
     bool TryEndLife(
-        const uint32 ExpectedLifeId);
+        const uint32 ExpectedLifeId) const;
 
     void FinalizeLifeDeath(
         const uint32 ExpectedLifeId,
@@ -68,9 +59,6 @@ public:
 
     int32 AddMass(
         const int32 Nutrition);
-
-    void GetLifetimeReplicatedProps(
-        TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
     const FSlitherPlayerLifeData& GetLifeData() const;
 
