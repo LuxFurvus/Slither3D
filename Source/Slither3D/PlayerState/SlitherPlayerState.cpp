@@ -1,10 +1,11 @@
 ﻿
 #include "SlitherPlayerState.h"
 
-#include "SlitherGameState.h"
 #include "Net/UnrealNetwork.h"
-#include "PlayerController/SlitherPlayerController.h"
-#include "PlayerController/SlitherPlayerServerComponent.h"
+
+#include "Slither3D/SlitherGameState.h"
+#include "Slither3D/PlayerController/SlitherPlayerController.h"
+#include "Slither3D/PlayerController/SlitherPlayerServerComponent.h"
 
 
 ASlitherPlayerState::ASlitherPlayerState()

@@ -5,7 +5,7 @@
 #include "SlitherPlayerServerComponent.h"
 #include "Slither3D/SlitherGameState.h"
 #include "Slither3D/SlitherHUD.h"
-#include "Slither3D/SlitherPlayerState.h"
+#include "Slither3D/PlayerState/SlitherPlayerState.h"
 #include "Slither3D/WormPawn/SlitherWormPawn.h"
 
 

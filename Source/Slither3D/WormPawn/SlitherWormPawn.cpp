@@ -12,10 +12,10 @@
 #include "UObject/ConstructorHelpers.h"
 
 #include "SlitherBodyComponent.h"
-#include "Slither3D/SlitherPlayerState.h"
 #include "SlitherWormMovementComponent.h"
 #include "SlitherWormReplicationComponent.h"
 #include "SlitherWormVisualComponent.h"
+#include "Slither3D/PlayerState/SlitherPlayerState.h"
 #include "Slither3D/Settings/SlitherGameSettingsTypes.h"
 
 

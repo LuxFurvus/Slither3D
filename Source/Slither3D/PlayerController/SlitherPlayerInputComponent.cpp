@@ -11,7 +11,7 @@
 #include "UnrealClient.h"
 
 #include "Slither3D/SlitherArena.h"
-#include "Slither3D/SlitherPlayerState.h"
+#include "Slither3D/PlayerState/SlitherPlayerState.h"
 #include "SlitherPlayerServerComponent.h"
 #include "Slither3D/WormPawn/SlitherWormPawn.h"
 #include "Slither3D/Settings/SlitherGameSettingsTypes.h"

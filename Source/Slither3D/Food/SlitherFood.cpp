@@ -11,7 +11,7 @@
 
 #include "Slither3D/GameMode/SlitherFoodManagerComponent.h"
 #include "Slither3D/Settings/SlitherGameSettingsTypes.h"
-#include "Slither3D/SlitherPlayerState.h"
+#include "Slither3D/PlayerState/SlitherPlayerState.h"
 
 
 ASlitherFood::ASlitherFood()

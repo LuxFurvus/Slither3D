@@ -3,7 +3,7 @@
 
 #include "GameFramework/PlayerState.h"
 
-#include "SlitherPlayerLifeTypes.h"
+#include "Slither3D/SlitherPlayerLifeTypes.h"
 
 #include "SlitherPlayerState.generated.h"
 

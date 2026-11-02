@@ -5,7 +5,7 @@
 #include "SlitherWormCollisionComponent.h"
 #include "SlitherWormSpawnComponent.h"
 #include "GameFramework/Controller.h"
-#include "Slither3D/SlitherPlayerState.h"
+#include "Slither3D/PlayerState/SlitherPlayerState.h"
 #include "Slither3D/WormPawn/SlitherBodyComponent.h"
 
 #include "Engine/World.h"

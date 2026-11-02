@@ -9,7 +9,7 @@
 #include "Slither3D/Settings/SlitherGameSettingsTypes.h"
 #include "Slither3D/Slither3D.h"
 #include "Slither3D/SlitherArena.h"
-#include "Slither3D/SlitherPlayerState.h"
+#include "Slither3D/PlayerState/SlitherPlayerState.h"
 #include "Slither3D/WormPawn/SlitherBodyComponent.h"
 #include "Slither3D/WormPawn/SlitherWormPawn.h"
 
