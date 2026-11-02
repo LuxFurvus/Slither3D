@@ -32,12 +32,13 @@ private:
 
     bool HasServerAuthority() const;
 
+    void AddElement(
+        const FSlitherCollisionElement& Element);
+
     static void GetCellBounds(
         const FSlitherCollisionElement& Element,
         FIntPoint& OutMinimum,
         FIntPoint& OutMaximum);
-
-    void AddElement(const FSlitherCollisionElement& Element);
 
     void FindHeadContacts(
         const int32 StepIndex,

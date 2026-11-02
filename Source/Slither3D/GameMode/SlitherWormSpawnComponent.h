@@ -28,7 +28,8 @@ private:
 
     bool BuildObstacleGrid();
 
-    void AddObstacle(const FVector& Location, const double Radius);
+    void AddObstacle(
+        const FVector& Location, const double Radius);
 
     static void GetCellBounds(
         const FVector2D& Center,
@@ -48,23 +49,26 @@ private:
 
 protected:
 
-    void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+    void EndPlay(
+        const EEndPlayReason::Type EndPlayReason) override;
 
 public:
 
     USlitherWormSpawnComponent();
 
+    const TArray<TWeakObjectPtr<ASlitherWormPawn>>& GetWormPawns() const;
+
     TOptional<FTransform> TryGetSpawnTransform(
         const ASlitherArena* Arena);
+
+    void RegisterWormPawn(
+        ASlitherWormPawn* WormPawn);
+
+    void UnregisterWormPawn(
+        const ASlitherWormPawn* WormPawn);
 
     ASlitherWormPawn* SpawnWorm(
         AController* NewPlayer,
         UClass* PawnClass,
         const FTransform& SpawnTransform) const;
-
-    void RegisterWormPawn(ASlitherWormPawn* WormPawn);
-
-    void UnregisterWormPawn(const ASlitherWormPawn* WormPawn);
-
-    const TArray<TWeakObjectPtr<ASlitherWormPawn>>& GetWormPawns() const;
 };

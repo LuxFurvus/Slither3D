@@ -36,6 +36,18 @@ private:
 
 private:
 
+    static bool CanUseStepState(
+        const FSlitherWormStepState& State);
+
+    void PublishSnapshots(
+        const TArray<TWeakObjectPtr<ASlitherWormPawn>>& WormPawns) const;
+
+    void ApplyDeaths(
+        const ASlitherArena* Arena,
+        USlitherFoodManagerComponent* FoodManager,
+        USlitherWormSpawnComponent* SpawnManager,
+        const double ServerTime);
+
     void SimulateStep(
         const ASlitherArena* Arena,
         const TArray<TWeakObjectPtr<ASlitherWormPawn>>& WormPawns,
@@ -45,20 +57,11 @@ private:
         USlitherWormCollisionComponent* CollisionManager,
         USlitherWormSpawnComponent* SpawnManager);
 
-    static bool CanUseStepState(const FSlitherWormStepState& State);
-
-    void ApplyDeaths(
-        const ASlitherArena* Arena,
-        USlitherFoodManagerComponent* FoodManager,
-        USlitherWormSpawnComponent* SpawnManager,
-        const double ServerTime);
-
-    void PublishSnapshots(
-        const TArray<TWeakObjectPtr<ASlitherWormPawn>>& WormPawns) const;
-
 public:
 
     USlitherWormSimulationComponent();
+
+    uint32 GetSimulationFrame() const;
 
     void UpdateSimulation(
         const float DeltaSeconds,
@@ -67,6 +70,4 @@ public:
         USlitherFoodManagerComponent* FoodManager,
         USlitherWormCollisionComponent* CollisionManager,
         USlitherWormSpawnComponent* SpawnManager);
-
-    uint32 GetSimulationFrame() const;
 };

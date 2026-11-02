@@ -18,6 +18,8 @@ class USlitherWormMovementComponent : public UActorComponent
 
 private:
 
+    static constexpr uint32 MaxForwardSequenceDelta = MAX_uint32 / 2u;
+
     FSlitherWormInputState InputState;
 
     float CurrentSpeed = 0.0f;

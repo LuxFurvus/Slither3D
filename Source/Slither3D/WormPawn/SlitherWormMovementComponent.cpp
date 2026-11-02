@@ -16,7 +16,9 @@ USlitherWormMovementComponent::USlitherWormMovementComponent()
 ASlitherWormPawn* USlitherWormMovementComponent::GetWormPawn() const
 {
     AActor* OwnerActor = GetOwner();
-    ASlitherWormPawn* WormPawn = Cast<ASlitherWormPawn>(OwnerActor);
+
+    ASlitherWormPawn* WormPawn
+        = Cast<ASlitherWormPawn>(OwnerActor);
     check(WormPawn);
 
     return WormPawn;
@@ -68,7 +70,10 @@ bool USlitherWormMovementComponent::SubmitInput(
 
     const bool LifeActive = WormPawn->HasActiveLife();
 
-    if (!HasServerAuthority || !LifeActive || LifeId == 0 || InputLifeId != LifeId)
+    if (!HasServerAuthority
+        || !LifeActive
+        || LifeId == 0
+        || InputLifeId != LifeId)
     {
         return false;
     }
@@ -78,7 +83,8 @@ bool USlitherWormMovementComponent::SubmitInput(
         const uint32 SequenceDelta
             = InputSequence - InputState.LastInputSequence;
 
-        if (SequenceDelta == 0 || SequenceDelta > 0x7FFFFFFFu)
+        if (SequenceDelta == 0
+            || SequenceDelta > MaxForwardSequenceDelta)
         {
             return false;
         }

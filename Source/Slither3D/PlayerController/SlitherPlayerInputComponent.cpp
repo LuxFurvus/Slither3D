@@ -39,7 +39,8 @@ void USlitherPlayerInputComponent::ConfigureLocalInput() const
 
     FInputModeGameAndUI InputMode;
     InputMode.SetHideCursorDuringCapture(false);
-    InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+    InputMode.SetLockMouseToViewportBehavior(
+        EMouseLockMode::DoNotLock);
 
     PlayerController->SetInputMode(InputMode);
 }
@@ -47,7 +48,8 @@ void USlitherPlayerInputComponent::ConfigureLocalInput() const
 bool USlitherPlayerInputComponent::HasLocalInputFocus() const
 {
     const AActor* OwnerActor = GetOwner();
-    const APlayerController* PlayerController = Cast<APlayerController>(OwnerActor);
+    const APlayerController* PlayerController
+        = Cast<APlayerController>(OwnerActor);
 
     if (!PlayerController)
     {
@@ -61,7 +63,8 @@ bool USlitherPlayerInputComponent::HasLocalInputFocus() const
         return false;
     }
 
-    const UGameViewportClient* ViewportClient = LocalPlayer->ViewportClient;
+    const UGameViewportClient* ViewportClient
+        = LocalPlayer->ViewportClient;
 
     if (!ViewportClient || !ViewportClient->Viewport)
     {

@@ -37,7 +37,10 @@ void USlitherWormCollisionComponent::GetCellBounds(
         Element.PreviousLocation.X, Element.CurrentLocation.X);
     const double MaximumY = FMath::Max(
         Element.PreviousLocation.Y, Element.CurrentLocation.Y);
-    constexpr double CellSize = FSlitherSettingsCollision::CellSize;
+
+    constexpr double CellSize
+        = FSlitherSettingsCollision::CellSize;
+
     OutMinimum.X = FMath::FloorToInt((MinimumX - Element.Radius) / CellSize);
     OutMinimum.Y = FMath::FloorToInt((MinimumY - Element.Radius) / CellSize);
     OutMaximum.X = FMath::FloorToInt((MaximumX + Element.Radius) / CellSize);
@@ -176,7 +179,6 @@ bool USlitherWormCollisionComponent::TryFindSphereContact(
 
     Discriminant = FMath::Max(Discriminant, 0.0);
     const double Root = FMath::Sqrt(Discriminant);
-    // This equivalent form avoids cancellation for a contact near the start.
     const double Alpha = (2.0 * C) / (-B + Root);
 
     if (Alpha < -NumericalTolerance || Alpha > MaximumAlpha + NumericalTolerance)
@@ -184,7 +186,9 @@ bool USlitherWormCollisionComponent::TryFindSphereContact(
         return false;
     }
 
-    OutContactAlpha = FMath::Clamp(Alpha, 0.0, MaximumAlpha);
+    OutContactAlpha
+        = FMath::Clamp(Alpha, 0.0, MaximumAlpha);
+
     return true;
 }
 
@@ -396,7 +400,6 @@ void USlitherWormCollisionComponent::ResolveDeaths(
 
         EarlierDeathContactIndices = DeathContactIndices;
 
-        // All head pairs in this group see the same set of earlier deaths.
         for (int32 Index = GroupStart; Index < GroupEnd; ++Index)
         {
             const FSlitherWormContact& Contact = Contacts[Index];
@@ -440,8 +443,8 @@ void USlitherWormCollisionComponent::ResolveDeaths(
                 continue;
             }
 
-            // Bodies remain dangerous for this whole substep, even after their owner's death.
-            const int32 ExistingIndex = DeathContactIndices[Contact.VictimStepIndex];
+            const int32 ExistingIndex
+                = DeathContactIndices[Contact.VictimStepIndex];
 
             if (ExistingIndex == INDEX_NONE)
             {

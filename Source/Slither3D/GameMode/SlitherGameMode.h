@@ -29,19 +29,16 @@ private:
     UPROPERTY()
     TObjectPtr<ASlitherArena> ArenaActor = nullptr;
 
-    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Simulation",
-        meta = (AllowPrivateAccess = "true"))
-    TObjectPtr<USlitherWormSimulationComponent> WormSimulationComponent = nullptr;
-
-    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Collision",
-        meta = (AllowPrivateAccess = "true"))
-    TObjectPtr<USlitherWormCollisionComponent> WormCollisionComponent = nullptr;
-
     UPROPERTY()
     TObjectPtr<USlitherWormSpawnComponent> WormSpawnComponent = nullptr;
 
-    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Food",
-        meta = (AllowPrivateAccess = "true"))
+    UPROPERTY(VisibleAnywhere, Category = "Simulation")
+    TObjectPtr<USlitherWormSimulationComponent> WormSimulationComponent = nullptr;
+
+    UPROPERTY(VisibleAnywhere, Category = "Collision")
+    TObjectPtr<USlitherWormCollisionComponent> WormCollisionComponent = nullptr;
+
+    UPROPERTY(VisibleAnywhere, Category = "Food")
     TObjectPtr<USlitherFoodManagerComponent> FoodManagerComponent = nullptr;
 
 private:
@@ -50,42 +47,53 @@ private:
 
     ASlitherArena* GetSingletonArena() const;
 
-    static void CheckArenaRotationAndScale(
-        const AActor* InArenaActor);
-
     void InitializeArena();
+
+    void StartPlay() override;
 
     double GetSpawnServerTime() const;
 
-    ASlitherPlayerState* GetSpawnPlayerState(const AController* InController) const;
+    ASlitherPlayerState* GetSpawnPlayerState(
+        const AController* InController) const;
 
-    int32 FindSpawnRequest(const AController* Controller) const;
+    int32 FindSpawnRequest(
+        const AController* Controller) const;
 
-    bool IsSpawnRequestCurrent(const FSlitherSpawnRequest& Request) const;
+    bool IsSpawnRequestCurrent(
+        const FSlitherSpawnRequest& Request) const;
+
+    bool TrySpawnRequest(
+        const FSlitherSpawnRequest& Request);
+
+    void ProcessSpawnRequests(
+        const double ServerTime);
+
+    static void CheckArenaRotationAndScale(
+        const AActor* InArenaActor);
+
+    static void DiscardSpawnedPawn(
+        AController* Controller,
+        APawn* SpawnedPawn);
 
     static bool CompareSpawnRequests(
         const FSlitherSpawnRequest& First,
         const FSlitherSpawnRequest& Second);
 
-    static void DiscardSpawnedPawn(AController* Controller, APawn* SpawnedPawn);
-
-    bool TrySpawnRequest(const FSlitherSpawnRequest& Request);
-
-    void ProcessSpawnRequests(const double ServerTime);
-
-    void StartPlay() override;
-
 protected:
 
-    void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+    void EndPlay(
+        const EEndPlayReason::Type EndPlayReason) override;
 
 public:
 
-    void Tick(const float DeltaSeconds) override;
+    void Tick(
+        const float DeltaSeconds) override;
 
-    bool TryRequestStartGame(AController* InController, const uint32 ExpectedLifeId);
+    bool TryRequestStartGame(
+        AController* InController, const uint32 ExpectedLifeId);
 
-    void Logout(AController* Exiting) override;
+    void Logout(
+        AController* Exiting) override;
 
     APawn* SpawnDefaultPawnAtTransform_Implementation(
         AController* NewPlayer,

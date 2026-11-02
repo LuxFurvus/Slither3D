@@ -7,7 +7,6 @@
 #include "GameFramework/Controller.h"
 
 #include "Slither3D/SlitherArena.h"
-#include "Slither3D/Slither3D.h"
 #include "Slither3D/WormPawn/SlitherBodyComponent.h"
 #include "Slither3D/WormPawn/SlitherWormPawn.h"
 #include "Slither3D/Settings/SlitherGameSettingsTypes.h"
@@ -188,8 +187,8 @@ TOptional<FTransform> USlitherWormSpawnComponent::TryBuildSpawnTransform(
             Center.Y - Direction.Y * Offset);
 
         const double Radius = ElementIndex == 0
-                                  ? FSlitherSettingsBody::HeadRadius
-                                  : FSlitherSettingsBody::BodySegmentRadius;
+            ? FSlitherSettingsBody::HeadRadius
+            : FSlitherSettingsBody::BodySegmentRadius;
 
         const bool Fits
             = CanPlaceElement(Arena, ElementCenter, Radius);
@@ -337,7 +336,8 @@ ASlitherWormPawn* USlitherWormSpawnComponent::SpawnWorm(
     return SpawnedPawn;
 }
 
-void USlitherWormSpawnComponent::RegisterWormPawn(ASlitherWormPawn* WormPawn)
+void USlitherWormSpawnComponent::RegisterWormPawn(
+    ASlitherWormPawn* WormPawn)
 {
     if (!WormPawn)
     {
