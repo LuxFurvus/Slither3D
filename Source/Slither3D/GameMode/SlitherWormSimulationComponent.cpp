@@ -248,16 +248,22 @@ void USlitherWormSimulationComponent::SimulateStep(
             = WormPawn->GetBodyComponent())
         {
             Body->RefreshServerSegments();
-            State.CurrentSegmentLocations = Body->GetServerSegmentLocations();
+            State.CurrentSegmentLocations
+                = Body->GetServerSegmentLocations();
         }
 
         ++StateIndex;
     }
 
-    FoodManager->GatherCollisionEntries(FoodEntries);
-    CollisionManager->BuildCollisionGrid(StepStates, FoodEntries);
-    CollisionManager->FindContacts(StepStates, FoodEntries, FoodContacts, DeathRecords);
+    FoodEntries = FoodManager->GatherCollisionEntries();
+
+    CollisionManager->BuildCollisionGrid(
+        StepStates, FoodEntries);
+    CollisionManager->FindContacts(
+        StepStates, FoodEntries, FoodContacts, DeathRecords);
+
     ApplyDeaths(Arena, FoodManager, SpawnManager, ServerTime);
+
     FoodManager->SpawnPendingDeathFood();
     FoodManager->CollectFood(FoodContacts);
 

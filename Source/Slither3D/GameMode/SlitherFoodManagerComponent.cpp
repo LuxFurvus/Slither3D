@@ -327,17 +327,16 @@ ASlitherFood* USlitherFoodManagerComponent::SpawnFood(
     return Food;
 }
 
-void USlitherFoodManagerComponent::GatherCollisionEntries(
-    TArray<FSlitherFoodCollisionEntry>& OutEntries)
+TArray<FSlitherFoodCollisionEntry> USlitherFoodManagerComponent::GatherCollisionEntries()
 {
-    OutEntries.Reset();
+    TArray<FSlitherFoodCollisionEntry> Entries;
 
     const bool Authority
         = HasServerAuthority();
 
     if (!Authority || EndingPlay)
     {
-        return;
+        return Entries;
     }
 
     RemoveUnavailableFood();
@@ -361,8 +360,10 @@ void USlitherFoodManagerComponent::GatherCollisionEntries(
         ASlitherFood::CalculateAppearance(
             Nutrition, Entry.Radius, Color);
 
-        OutEntries.Emplace(Entry);
+        Entries.Emplace(Entry);
     }
+
+    return Entries;
 }
 
 void USlitherFoodManagerComponent::CollectFood(

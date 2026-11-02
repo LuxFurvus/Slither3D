@@ -89,8 +89,7 @@ public:
         const FVector& Location,
         const bool NaturalFood);
 
-    void GatherCollisionEntries(
-        TArray<FSlitherFoodCollisionEntry>& OutEntries);
+    TArray<FSlitherFoodCollisionEntry> GatherCollisionEntries();
 
     void CollectFood(
         TArray<FSlitherFoodContact>& Contacts);
