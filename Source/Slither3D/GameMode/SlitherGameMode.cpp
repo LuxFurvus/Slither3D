@@ -507,7 +507,8 @@ bool ASlitherGameMode::TryRequestStartGame(
     return true;
 }
 
-void ASlitherGameMode::ProcessSpawnRequests(const double ServerTime)
+void ASlitherGameMode::ProcessSpawnRequests(
+    const double ServerTime)
 {
     if (ProcessingSpawnRequests || EndingPlay)
     {
@@ -574,7 +575,8 @@ void ASlitherGameMode::ProcessSpawnRequests(const double ServerTime)
     ProcessingSpawnRequests = false;
 }
 
-void ASlitherGameMode::Logout(AController* Exiting)
+void ASlitherGameMode::Logout(
+    AController* Exiting)
 {
     if (Exiting)
     {
@@ -582,7 +584,8 @@ void ASlitherGameMode::Logout(AController* Exiting)
                 = FindSpawnRequest(Exiting);
             RequestIndex != INDEX_NONE)
         {
-            SpawnRequests.RemoveAt(RequestIndex, 1, EAllowShrinking::No);
+            SpawnRequests.RemoveAt(
+                RequestIndex, 1, EAllowShrinking::No);
         }
 
         APawn* ExistingPawn = Exiting->GetPawn();

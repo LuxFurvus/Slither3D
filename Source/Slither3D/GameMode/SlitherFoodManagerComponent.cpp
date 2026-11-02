@@ -5,7 +5,7 @@
 #include "Engine/World.h"
 #include "Misc/AssertionMacros.h"
 
-#include "Slither3D/Food/SlitherFood.h"
+#include "SlitherFood.h"
 #include "Slither3D/Settings/SlitherGameSettingsTypes.h"
 #include "Slither3D/Slither3D.h"
 #include "Slither3D/SlitherArena.h"
