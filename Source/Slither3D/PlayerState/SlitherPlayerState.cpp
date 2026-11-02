@@ -3,6 +3,8 @@
 
 #include "Net/UnrealNetwork.h"
 
+#include "SlitherPlayerLifeComponent.h"
+#include "SlitherPlayerSessionStatsComponent.h"
 #include "Slither3D/SlitherGameState.h"
 #include "Slither3D/PlayerController/SlitherPlayerController.h"
 #include "Slither3D/PlayerController/SlitherPlayerServerComponent.h"
@@ -12,6 +14,16 @@ ASlitherPlayerState::ASlitherPlayerState()
 {
     PrimaryActorTick.bCanEverTick = true;
     PrimaryActorTick.bStartWithTickEnabled = false;
+
+    LifeComponent
+        = CreateDefaultSubobject<USlitherPlayerLifeComponent>(
+            TEXT("PlayerCameraComponent"));
+    check(LifeComponent);
+
+    SessionStatsComponent
+        = CreateDefaultSubobject<USlitherPlayerSessionStatsComponent>(
+            TEXT("PlayerInputComponent"));
+    check(SessionStatsComponent);
 }
 
 void ASlitherPlayerState::PublishSessionSeconds(

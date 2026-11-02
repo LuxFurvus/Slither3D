@@ -7,6 +7,9 @@
 
 #include "SlitherPlayerState.generated.h"
 
+class USlitherPlayerLifeComponent;
+class USlitherPlayerSessionStatsComponent;
+
 
 UCLASS()
 class ASlitherPlayerState : public APlayerState
@@ -20,6 +23,12 @@ private:
     int32 TotalMassScore = 0;
 
     int32 TotalKillScore = 0;
+
+    UPROPERTY()
+    TObjectPtr<USlitherPlayerLifeComponent> LifeComponent = nullptr;
+
+    UPROPERTY()
+    TObjectPtr<USlitherPlayerSessionStatsComponent> SessionStatsComponent = nullptr;
 
     UPROPERTY(Replicated)
     FSlitherPlayerLifeData LifeData;

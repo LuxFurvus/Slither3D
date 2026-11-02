@@ -10,6 +10,11 @@ UCLASS()
 class USlitherPlayerLifeComponent : public UActorComponent
 {
     GENERATED_BODY()
+
+private:
+
+    USlitherPlayerLifeComponent();
+
 public:
     
 };
