@@ -30,7 +30,7 @@ private:
     void CloseWidgets();
 
     bool ShowWidget(
-        const bool GameplayWidget);
+        const bool HudWidget);
 
 protected:
 

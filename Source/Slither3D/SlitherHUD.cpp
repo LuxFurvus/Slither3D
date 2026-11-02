@@ -20,7 +20,7 @@ void ASlitherHUD::CloseWidgets()
 }
 
 bool ASlitherHUD::ShowWidget(
-    const bool GameplayWidget)
+    const bool HudWidget)
 {
     APlayerController* PlayerController
         = GetOwningPlayerController();
@@ -30,16 +30,15 @@ bool ASlitherHUD::ShowWidget(
         return false;
     }
 
-    const bool LocalController
-        = PlayerController->IsLocalController();
-
-    if (!LocalController)
+    if (const bool LocalController
+            = PlayerController->IsLocalController();
+        !LocalController)
     {
         return false;
     }
 
     const TSubclassOf<UUserWidget> WidgetClass
-        = GameplayWidget ? PlayerHudClass : RestartMenuClass;
+        = HudWidget ? PlayerHudClass : RestartMenuClass;
 
     if (!WidgetClass)
     {
@@ -47,7 +46,7 @@ bool ASlitherHUD::ShowWidget(
     }
 
     TObjectPtr<UUserWidget>& Widget
-        = GameplayWidget ? PlayerHudWidget : RestartMenuWidget;
+        = HudWidget ? PlayerHudWidget : RestartMenuWidget;
 
     if (Widget)
     {
@@ -70,7 +69,8 @@ bool ASlitherHUD::ShowWidget(
         return false;
     }
 
-    const bool Added = Widget->AddToPlayerScreen(0);
+    const bool Added
+        = Widget->AddToPlayerScreen(0);
 
     if (!Added)
     {
