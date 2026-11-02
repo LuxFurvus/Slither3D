@@ -36,24 +36,25 @@ ASlitherFood::ASlitherFood()
 
     const ConstructorHelpers::FObjectFinder<UStaticMesh> SphereMeshFinder(
         TEXT("/Engine/BasicShapes/Sphere.Sphere"));
-    UStaticMesh* SphereMesh = SphereMeshFinder.Object;
+    UStaticMesh* SphereMesh
+        = SphereMeshFinder.Object;
 
     checkf(SphereMesh,
-        TEXT("Required Unreal Engine sphere mesh /Engine/BasicShapes/Sphere.Sphere is unavailable."));
+        TEXT("Required Unreal Engine sphere mesh is unavailable."));
 
     FoodMesh->SetStaticMesh(SphereMesh);
 }
 
 void ASlitherFood::UpdateAppearance()
 {
-    UMaterialInterface* Material = FoodMaterial.Get();
+    UMaterialInterface* Material
+        = FoodMaterial.Get();
 
     checkf(Material,
         TEXT("Assign M_SlitherFood to FoodMaterial in BP_SlitherFood Class Defaults."));
 
-    const ENetMode NetMode = GetNetMode();
-
-    if (NetMode == NM_DedicatedServer)
+    if (const ENetMode NetMode = GetNetMode();
+        NetMode == NM_DedicatedServer)
     {
         return;
     }
@@ -68,19 +69,23 @@ void ASlitherFood::UpdateAppearance()
     FLinearColor Color;
     CalculateAppearance(Nutrition, Radius, Color);
 
-    const double ScaleFactor = Radius / FSlitherSettingsBody::UnitSphereRadius;
+    const double ScaleFactor
+        = Radius / FSlitherSettingsBody::UnitSphereRadius;
+
     const FVector MeshScale(ScaleFactor);
     FoodMesh->SetRelativeScale3D(MeshScale);
 
     if (!DynamicMaterial)
     {
-        DynamicMaterial = FoodMesh->CreateDynamicMaterialInstance(0, Material);
+        DynamicMaterial
+            = FoodMesh->CreateDynamicMaterialInstance(0, Material);
 
         checkf(DynamicMaterial,
             TEXT("Cannot create food MID. Assign a valid material to FoodMaterial in BP_SlitherFood."));
     }
 
-    DynamicMaterial->SetVectorParameterValue(ColorParameterName, Color);
+    DynamicMaterial->SetVectorParameterValue(
+        ColorParameterName, Color);
 
     FoodMesh->SetVisibility(true);
 }
@@ -96,14 +101,16 @@ void ASlitherFood::BeginPlay()
     UpdateAppearance();
 }
 
-void ASlitherFood::EndPlay(const EEndPlayReason::Type EndPlayReason)
+void ASlitherFood::EndPlay(
+    const EEndPlayReason::Type EndPlayReason)
 {
-    if (USlitherFoodManagerComponent* FoodManager = Manager.Get())
+    if (USlitherFoodManagerComponent* FoodManagerPtr
+        = FoodManager.Get())
     {
-        FoodManager->UnregisterFood(FoodId);
+        FoodManagerPtr->UnregisterFood(FoodId);
     }
 
-    Manager.Reset();
+    FoodManager.Reset();
     Super::EndPlay(EndPlayReason);
 }
 
@@ -112,17 +119,28 @@ void ASlitherFood::InitializeFood(
     const uint64 InFoodId,
     USlitherFoodManagerComponent* InManager)
 {
-    const bool HasServerAuthority = HasAuthority();
+    const bool HasServerAuthority
+        = HasAuthority();
 
-    if (!HasServerAuthority || Nutrition > 0 || InNutrition <= 0
-        || InFoodId == 0 || !InManager)
+    const bool AreArgsValid
+        = InNutrition > 0
+        || InFoodId != 0
+        || InManager;
+
+    const bool IsAlreadyInitialized
+        = Nutrition > 0;
+
+    if (!HasServerAuthority
+        || IsAlreadyInitialized
+        || !AreArgsValid)
     {
         return;
     }
 
     Nutrition = InNutrition;
     FoodId = InFoodId;
-    Manager = InManager;
+    FoodManager = InManager;
+
     UpdateAppearance();
 }
 
@@ -170,9 +188,10 @@ bool ASlitherFood::TryConsumeBy(
     Consumed = true;
     OutAcceptedMass = PlayerState->AddMass(Nutrition);
 
-    if (USlitherFoodManagerComponent* FoodManager = Manager.Get())
+    if (USlitherFoodManagerComponent* FoodManagerPtr
+        = FoodManager.Get())
     {
-        FoodManager->UnregisterFood(FoodId);
+        FoodManagerPtr->UnregisterFood(FoodId);
     }
 
     Destroy();
@@ -184,8 +203,12 @@ void ASlitherFood::CalculateAppearance(
     double& OutRadius,
     FLinearColor& OutColor)
 {
-    constexpr int32 TypeCount = UE_ARRAY_COUNT(FSlitherSettingsFood::FoodTypes);
-    const FSlitherFoodType& FirstType = FSlitherSettingsFood::FoodTypes[0];
+    constexpr int32 TypeCount
+        = UE_ARRAY_COUNT(FSlitherSettingsFood::FoodTypes);
+
+    const FSlitherFoodType& FirstType
+        = FSlitherSettingsFood::FoodTypes[0];
+
     OutRadius = FirstType.Radius;
     OutColor = FirstType.FoodColor;
 
@@ -207,15 +230,21 @@ void ASlitherFood::CalculateAppearance(
             const double Alpha = (InNutrition - LowerType.Nutrition) / NutritionRange;
             const double LowerRadius = LowerType.Radius;
             const double UpperRadius = UpperType.Radius;
+
             const float ColorAlpha = static_cast<float>(Alpha);
-            OutRadius = FMath::Lerp(LowerRadius, UpperRadius, Alpha);
-            OutColor = FMath::Lerp(LowerType.FoodColor, UpperType.FoodColor, ColorAlpha);
+
+            OutRadius
+                = FMath::Lerp(LowerRadius, UpperRadius, Alpha);
+            OutColor
+                = FMath::Lerp(LowerType.FoodColor, UpperType.FoodColor, ColorAlpha);
+
             return;
         }
     }
 
     const FSlitherFoodType& LastType =
         FSlitherSettingsFood::FoodTypes[TypeCount - 1];
+
     OutRadius = LastType.Radius;
     OutColor = LastType.FoodColor;
 }

@@ -21,9 +21,15 @@ class ASlitherFood : public AActor
 private:
 
     uint64 FoodId = 0;
+
     bool Consumed = false;
-    TWeakObjectPtr<USlitherFoodManagerComponent> Manager;
+
     const FName ColorParameterName = FName("FoodColor");
+
+    TWeakObjectPtr<USlitherFoodManagerComponent> FoodManager;
+
+    UPROPERTY()
+    TObjectPtr<UMaterialInstanceDynamic> DynamicMaterial = nullptr;
 
     UPROPERTY(ReplicatedUsing = OnRep_Nutrition)
     int32 Nutrition = 0;
@@ -48,22 +54,23 @@ protected:
 
     void BeginPlay() override;
 
-    void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+    void EndPlay(
+        const EEndPlayReason::Type EndPlayReason) override;
 
 public:
 
     ASlitherFood();
-
-    void InitializeFood(
-        const int32 InNutrition,
-        const uint64 InFoodId,
-        USlitherFoodManagerComponent* InManager);
 
     int32 GetNutrition() const;
 
     uint64 GetFoodId() const;
 
     bool IsAvailable() const;
+
+    void InitializeFood(
+        const int32 InNutrition,
+        const uint64 InFoodId,
+        USlitherFoodManagerComponent* InManager);
 
     bool TryConsumeBy(
         ASlitherPlayerState* PlayerState,
