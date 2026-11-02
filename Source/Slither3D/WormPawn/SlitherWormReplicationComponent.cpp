@@ -44,7 +44,8 @@ void USlitherWormReplicationComponent::PublishSnapshot(
     if (LatestSnapshot.LifeId == LifeId)
     {
         if (const uint32 FrameDelta = SimulationFrame - LatestSnapshot.SimulationFrame;
-            FrameDelta == 0 || FrameDelta > 0x7FFFFFFFu
+            FrameDelta == 0
+            || FrameDelta > MaxForwardSequenceDelta
             || ServerTime <= LatestSnapshot.ServerTime)
         {
             return;

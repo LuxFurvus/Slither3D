@@ -20,6 +20,8 @@ class USlitherWormVisualComponent : public UActorComponent
 
 private:
 
+    static constexpr uint32 MaxForwardSequenceDelta = MAX_uint32 / 2u;
+
     TArray<FSlitherWormSnapshot> SnapshotBuffer;
     TArray<FTransform> PendingBodyTransforms;
     FSlitherWormSnapshot LastAcceptedSnapshot;
@@ -81,7 +83,7 @@ public:
         UInstancedStaticMeshComponent* InBodyMesh,
         USlitherBodyComponent* InWormBodyComponent);
 
-    void InitializeVisualState();
+    void InitializeVisualState() const;
 
     FVector GetVisualHeadLocation() const;
 

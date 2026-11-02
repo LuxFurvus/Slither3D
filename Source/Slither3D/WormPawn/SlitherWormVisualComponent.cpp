@@ -68,7 +68,7 @@ void USlitherWormVisualComponent::InitializeVisualComponents(
     WormBodyComponent = InWormBodyComponent;
 }
 
-void USlitherWormVisualComponent::InitializeVisualState()
+void USlitherWormVisualComponent::InitializeVisualState() const
 {
     const AActor* OwnerActor = GetOwner();
     check(OwnerActor);
@@ -153,14 +153,20 @@ bool USlitherWormVisualComponent::TryBufferSnapshot(
             Snapshot.BodyLength - LastAcceptedSnapshot.BodyLength;
         const double HeadMovement =
             Snapshot.HeadPathDistance - LastAcceptedSnapshot.HeadPathDistance;
+
         constexpr double GrowthTolerance = UE_KINDA_SMALL_NUMBER;
 
-        if (FrameDelta == 0 || FrameDelta > 0x7FFFFFFFu
+        const bool IsSnapshotWrong
+            = FrameDelta == 0
+            || FrameDelta > MaxForwardSequenceDelta
             || Snapshot.ServerTime <= LastAcceptedSnapshot.ServerTime
             || Snapshot.HeadPathDistance < LastAcceptedSnapshot.HeadPathDistance
-            || LengthGrowth < 0.0 || LengthGrowth > HeadMovement + GrowthTolerance
+            || LengthGrowth < 0.0
+            || LengthGrowth > HeadMovement + GrowthTolerance
             || Snapshot.RequiredPathPointSequence
-                < LastAcceptedSnapshot.RequiredPathPointSequence)
+                < LastAcceptedSnapshot.RequiredPathPointSequence;
+
+        if (IsSnapshotWrong)
         {
             return false;
         }
@@ -171,7 +177,8 @@ bool USlitherWormVisualComponent::TryBufferSnapshot(
     SnapshotBuffer.Emplace(Snapshot);
 
     const int32 NewCount = SnapshotBuffer.Num();
-    const int32 ExcessCount = NewCount - FSlitherSettingsNetwork::MaxSnapshotCount;
+    const int32 ExcessCount
+        = NewCount - FSlitherSettingsNetwork::MaxSnapshotCount;
 
     if (ExcessCount > 0)
     {
@@ -197,7 +204,8 @@ void USlitherWormVisualComponent::DiscardObsoleteSnapshots()
     while (SnapshotIndex < SnapshotCount)
     {
         const bool SnapshotIsObsolete =
-            WormBodyComponent->IsSnapshotObsolete(SnapshotBuffer[SnapshotIndex]);
+            WormBodyComponent->IsSnapshotObsolete(
+                SnapshotBuffer[SnapshotIndex]);
 
         if (SnapshotIsObsolete)
         {
@@ -223,13 +231,17 @@ void USlitherWormVisualComponent::TrimBodyHistory() const
 
     if (HasRenderedState)
     {
-        MinimumDistance = LastRenderedHeadDistance - LastRenderedBodyLength;
+        MinimumDistance
+            = LastRenderedHeadDistance - LastRenderedBodyLength;
     }
 
     for (const FSlitherWormSnapshot& Snapshot : SnapshotBuffer)
     {
-        const double TailDistance = Snapshot.HeadPathDistance - Snapshot.BodyLength;
-        MinimumDistance = FMath::Min(MinimumDistance, TailDistance);
+        const double TailDistance
+            = Snapshot.HeadPathDistance - Snapshot.BodyLength;
+
+        MinimumDistance
+            = FMath::Min(MinimumDistance, TailDistance);
     }
 
     if (MinimumDistance < MAX_dbl)
@@ -250,17 +262,22 @@ bool USlitherWormVisualComponent::ApplyVisualState(
         return false;
     }
 
-    const FTransform PreviousVisualTransform = WormRoot->GetComponentTransform();
+    const FTransform PreviousVisualTransform
+        = WormRoot->GetComponentTransform();
+
     ApplyVisualTransform(HeadLocation, HeadDirection);
 
     for (int32 SegmentIndex = InstanceCount; SegmentIndex < SegmentCount; ++SegmentIndex)
     {
-        const FTransform& SegmentTransform = PendingBodyTransforms[SegmentIndex];
+        const FTransform& SegmentTransform
+            = PendingBodyTransforms[SegmentIndex];
+
         BodyMesh->AddInstance(SegmentTransform, true);
     }
 
-    const bool TransformsUpdated = BodyMesh->BatchUpdateInstancesTransforms(
-        0, PendingBodyTransforms, true, true, true);
+    const bool TransformsUpdated
+        = BodyMesh->BatchUpdateInstancesTransforms(
+            0, PendingBodyTransforms, true, true, true);
 
     if (!TransformsUpdated)
     {
@@ -279,9 +296,11 @@ void USlitherWormVisualComponent::UpdateVisualState()
 {
     const AActor* OwnerActor = GetOwner();
     check(OwnerActor);
+
     const ENetMode NetMode = OwnerActor->GetNetMode();
 
-    if (NetMode == NM_DedicatedServer || LastVisualUpdateFrame == GFrameCounter)
+    if (NetMode == NM_DedicatedServer
+        || LastVisualUpdateFrame == GFrameCounter)
     {
         return;
     }

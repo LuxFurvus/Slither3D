@@ -22,6 +22,8 @@ private:
 
 private:
 
+    static constexpr uint32 MaxForwardSequenceDelta = MAX_uint32 / 2u;
+
     USlitherWormReplicationComponent();
 
     ASlitherWormPawn* GetWormPawn() const;
