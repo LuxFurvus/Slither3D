@@ -17,12 +17,12 @@ ASlitherPlayerState::ASlitherPlayerState()
 
     LifeComponent
         = CreateDefaultSubobject<USlitherPlayerLifeComponent>(
-            TEXT("PlayerCameraComponent"));
+            TEXT("LifeComponent"));
     check(LifeComponent);
 
     SessionStatsComponent
         = CreateDefaultSubobject<USlitherPlayerSessionStatsComponent>(
-            TEXT("PlayerInputComponent"));
+            TEXT("SessionStatsComponent"));
     check(SessionStatsComponent);
 }
 
