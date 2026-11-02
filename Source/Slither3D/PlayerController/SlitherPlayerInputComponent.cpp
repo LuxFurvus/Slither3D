@@ -1,6 +1,7 @@
 ﻿
 #include "SlitherPlayerInputComponent.h"
 
+#include "Blueprint/WidgetBlueprintLibrary.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
@@ -43,6 +44,8 @@ void USlitherPlayerInputComponent::ConfigureLocalInput() const
         EMouseLockMode::DoNotLock);
 
     PlayerController->SetInputMode(InputMode);
+
+    UWidgetBlueprintLibrary::SetFocusToGameViewport();
 }
 
 bool USlitherPlayerInputComponent::HasLocalInputFocus() const

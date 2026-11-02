@@ -2,6 +2,7 @@
 #include "SlitherHUD.h"
 
 #include "Blueprint/UserWidget.h"
+#include "Blueprint/WidgetBlueprintLibrary.h"
 
 
 void ASlitherHUD::CloseWidgets()
@@ -75,6 +76,10 @@ bool ASlitherHUD::ShowWidget(
     if (!Added)
     {
         CloseWidgets();
+    }
+    else if (HudWidget)
+    {
+        UWidgetBlueprintLibrary::SetFocusToGameViewport();
     }
 
     return Added;
