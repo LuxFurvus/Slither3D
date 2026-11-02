@@ -32,11 +32,11 @@ struct FSlitherFoodContact
 {
 public:
 
+    int32 PlayerId = 0;
+    uint32 LifeId = 0;
+    uint64 FoodId = 0;
+    double ContactAlpha = 0.0;
     TWeakObjectPtr<ASlitherFood> Food;
     TWeakObjectPtr<ASlitherWormPawn> WormPawn;
     TWeakObjectPtr<ASlitherPlayerState> PlayerState;
-    uint32 LifeId = 0;
-    int32 PlayerId = 0;
-    uint64 FoodId = 0;
-    double ContactAlpha = 0.0;
 };

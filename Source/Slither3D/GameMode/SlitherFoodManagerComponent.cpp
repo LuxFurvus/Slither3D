@@ -331,7 +331,9 @@ void USlitherFoodManagerComponent::GatherCollisionEntries(
     TArray<FSlitherFoodCollisionEntry>& OutEntries)
 {
     OutEntries.Reset();
-    const bool Authority = HasServerAuthority();
+
+    const bool Authority
+        = HasServerAuthority();
 
     if (!Authority || EndingPlay)
     {

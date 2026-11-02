@@ -42,13 +42,15 @@ private:
 
     UClass* GetRequiredFoodClass() const;
 
-    void RegisterFood(ASlitherFood* Food, const bool NaturalFood);
-
     void RemoveUnavailableFood();
 
     void EnforceDeathFoodLimit();
 
     static int32 ChooseNaturalNutrition();
+
+    void RegisterFood(
+        ASlitherFood* Food,
+        const bool NaturalFood);
 
     static bool CanPlaceFood(
         const ASlitherArena* Arena,
@@ -64,36 +66,40 @@ protected:
 
     void BeginPlay() override;
 
-    void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+    void EndPlay(
+        const EEndPlayReason::Type EndPlayReason) override;
 
 public:
 
     USlitherFoodManagerComponent();
 
-    void UnregisterFood(const uint64 FoodId);
-
-    ASlitherFood* SpawnFood(
-        const int32 Nutrition,
-        const FVector& Location,
-        const bool NaturalFood);
-
-    void GatherCollisionEntries(TArray<FSlitherFoodCollisionEntry>& OutEntries);
-
-    void CollectFood(TArray<FSlitherFoodContact>& Contacts);
-
-    void QueueDeathFood(
-        const ASlitherArena* Arena,
-        const FSlitherWormDeathRecord& Death);
-
     void SpawnPendingDeathFood();
-
-    void ReplenishNaturalFood(
-        const ASlitherArena* Arena,
-        const TArray<TWeakObjectPtr<ASlitherWormPawn>>& WormPawns);
 
     int32 GetNaturalFoodCount() const;
 
     int32 GetTotalFoodCount() const;
 
     int32 GetDeathFoodCount() const;
+
+    void UnregisterFood(
+        const uint64 FoodId);
+
+    ASlitherFood* SpawnFood(
+        const int32 Nutrition,
+        const FVector& Location,
+        const bool NaturalFood);
+
+    void GatherCollisionEntries(
+        TArray<FSlitherFoodCollisionEntry>& OutEntries);
+
+    void CollectFood(
+        TArray<FSlitherFoodContact>& Contacts);
+
+    void QueueDeathFood(
+        const ASlitherArena* Arena,
+        const FSlitherWormDeathRecord& Death);
+
+    void ReplenishNaturalFood(
+        const ASlitherArena* Arena,
+        const TArray<TWeakObjectPtr<ASlitherWormPawn>>& WormPawns);
 };
