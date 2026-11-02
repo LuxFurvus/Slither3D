@@ -19,7 +19,7 @@ private:
 
     bool CameraHasTrackedPawn = false;
 
-    UPROPERTY(Transient)
+    UPROPERTY()
     TObjectPtr<ACameraActor> LocalCamera = nullptr;
 
     UPROPERTY(EditDefaultsOnly, Category = "Camera",

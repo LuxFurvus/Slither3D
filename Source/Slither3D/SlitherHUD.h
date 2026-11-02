@@ -19,10 +19,10 @@ private:
     UPROPERTY(EditDefaultsOnly, Category = "SlitherUi")
     TSubclassOf<UUserWidget> PlayerHudClass = nullptr;
 
-    UPROPERTY(Transient)
+    UPROPERTY()
     TObjectPtr<UUserWidget> RestartMenuWidget = nullptr;
 
-    UPROPERTY(Transient)
+    UPROPERTY()
     TObjectPtr<UUserWidget> PlayerHudWidget = nullptr;
 
 private:

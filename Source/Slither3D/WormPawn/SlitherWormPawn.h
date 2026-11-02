@@ -39,7 +39,7 @@ private:
     UPROPERTY(EditDefaultsOnly, Category = "Worm")
     TObjectPtr<UMaterialInterface> WormTailMaterial = nullptr;
 
-    UPROPERTY(Transient)
+    UPROPERTY()
     TObjectPtr<UMaterialInstanceDynamic> WormTailDynamicMaterial = nullptr;
 
     UPROPERTY(VisibleAnywhere, Category = "Worm")

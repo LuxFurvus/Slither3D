@@ -26,7 +26,7 @@ private:
 
     TArray<FSlitherSpawnRequest> SpawnRequests;
 
-    UPROPERTY(Transient)
+    UPROPERTY()
     TObjectPtr<ASlitherArena> ArenaActor = nullptr;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Simulation",

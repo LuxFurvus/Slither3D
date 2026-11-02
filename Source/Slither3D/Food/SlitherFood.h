@@ -37,9 +37,6 @@ private:
     UPROPERTY(EditDefaultsOnly, Category = "Food")
     TObjectPtr<UMaterialInterface> FoodMaterial = nullptr;
 
-    UPROPERTY(Transient)
-    TObjectPtr<UMaterialInstanceDynamic> DynamicMaterial = nullptr;
-
 private:
 
     void UpdateAppearance();
