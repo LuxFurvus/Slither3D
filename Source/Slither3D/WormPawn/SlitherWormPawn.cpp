@@ -15,6 +15,7 @@
 #include "SlitherWormMovementComponent.h"
 #include "SlitherWormReplicationComponent.h"
 #include "SlitherWormVisualComponent.h"
+#include "Slither3D/GameMode/SlitherGameMode.h"
 #include "Slither3D/PlayerState/SlitherPlayerState.h"
 #include "Slither3D/Settings/SlitherGameSettingsTypes.h"
 
@@ -341,7 +342,14 @@ void ASlitherWormPawn::BeginPlay()
     if (const bool HasServerAuthority
         = HasAuthority())
     {
-        WormColor = FLinearColor::MakeRandomColor();
+        const UWorld* ThisWorld = GetWorld();
+        check(ThisWorld);
+
+        ASlitherGameMode* SlitherGameMode
+            = ThisWorld->GetAuthGameMode<ASlitherGameMode>();
+        check(SlitherGameMode);
+
+        WormColor = SlitherGameMode->GenerateWormColor();
     }
 
     UpdateTailMaterial();

@@ -6,6 +6,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Logging/LogMacros.h"
 #include "Misc/AssertionMacros.h"
+#include "Misc/Guid.h"
 
 #include "SlitherFoodManagerComponent.h"
 #include "SlitherWormSimulationComponent.h"
@@ -138,6 +139,35 @@ void ASlitherGameMode::StartPlay()
             SlitherGameState->MarkWorldReady();
         }
     }
+}
+
+FLinearColor ASlitherGameMode::GenerateWormColor()
+{
+    int32 Hue = 0;
+
+    if (LastWormColorHue == INDEX_NONE)
+    {
+        const FGuid SeedGuid = FGuid::NewGuid();
+        const int32 RandomSeed = static_cast<int32>(SeedGuid.A & 0x7fffffffU);
+        WormColorRandomStream.Initialize(RandomSeed);
+        Hue = WormColorRandomStream.RandHelper(256);
+    }
+    else
+    {
+        Hue = WormColorRandomStream.RandHelper(255);
+
+        if (Hue >= LastWormColorHue)
+        {
+            ++Hue;
+        }
+    }
+
+    LastWormColorHue = Hue;
+
+    const uint8 ColorHue = static_cast<uint8>(Hue);
+    const FLinearColor Color = FLinearColor::MakeFromHSV8(ColorHue, 255, 255);
+
+    return Color;
 }
 
 void ASlitherGameMode::Tick(const float DeltaSeconds)

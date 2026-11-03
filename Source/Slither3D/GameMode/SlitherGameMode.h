@@ -2,6 +2,8 @@
 #pragma once
 
 #include "GameFramework/GameMode.h"
+#include "Math/Color.h"
+#include "Math/RandomStream.h"
 #include "SlitherWormSpawnTypes.h"
 
 #include "SlitherGameMode.generated.h"
@@ -25,6 +27,9 @@ private:
     bool EndingPlay = false;
 
     TArray<FSlitherSpawnRequest> SpawnRequests;
+
+    FRandomStream WormColorRandomStream;
+    int32 LastWormColorHue = INDEX_NONE;
 
     UPROPERTY()
     TObjectPtr<ASlitherArena> ArenaActor = nullptr;
@@ -85,6 +90,8 @@ protected:
         const EEndPlayReason::Type EndPlayReason) override;
 
 public:
+
+    FLinearColor GenerateWormColor();
 
     void Tick(
         const float DeltaSeconds) override;
