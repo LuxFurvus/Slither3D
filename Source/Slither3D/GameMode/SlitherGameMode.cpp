@@ -9,6 +9,7 @@
 #include "Misc/Guid.h"
 
 #include "SlitherFoodManagerComponent.h"
+#include "Slither3D/Bots/SlitherBotManagerComponent.h"
 #include "SlitherWormSimulationComponent.h"
 #include "SlitherWormCollisionComponent.h"
 #include "SlitherWormSpawnComponent.h"
@@ -48,6 +49,9 @@ ASlitherGameMode::ASlitherGameMode()
 
     WormCollisionComponent = CreateDefaultSubobject<USlitherWormCollisionComponent>(
         TEXT("WormCollisionComponent"));
+
+    BotManagerComponent = CreateDefaultSubobject<USlitherBotManagerComponent>(
+        TEXT("BotManagerComponent"));
 }
 
 ASlitherArena* ASlitherGameMode::GetSingletonArena() const
@@ -137,6 +141,8 @@ void ASlitherGameMode::StartPlay()
         if (SlitherGameState)
         {
             SlitherGameState->MarkWorldReady();
+            const double ServerTime = GetSpawnServerTime();
+            BotManagerComponent->UpdateBots(this, ServerTime);
         }
     }
 }
@@ -197,6 +203,7 @@ void ASlitherGameMode::Tick(const float DeltaSeconds)
             = GetSpawnServerTime();
         ServerTime >= 0.0)
     {
+        BotManagerComponent->UpdateBots(this, ServerTime);
         ProcessSpawnRequests(ServerTime);
     }
 }
@@ -233,10 +240,11 @@ ASlitherPlayerState* ASlitherGameMode::GetSpawnPlayerState(
 
     const bool BeingDestroyed = InController->IsActorBeingDestroyed();
     const bool IsPlayer = InController->IsPlayerController();
+    const bool IsBot = BotManagerComponent->IsRegisteredBot(InController);
     const UWorld* ControllerWorld = InController->GetWorld();
     const UWorld* ThisWorld = GetWorld();
 
-    if (BeingDestroyed || !IsPlayer || ControllerWorld != ThisWorld)
+    if (BeingDestroyed || (!IsPlayer && !IsBot) || ControllerWorld != ThisWorld)
     {
         return nullptr;
     }
@@ -605,7 +613,7 @@ void ASlitherGameMode::ProcessSpawnRequests(
     ProcessingSpawnRequests = false;
 }
 
-void ASlitherGameMode::Logout(
+void ASlitherGameMode::UnregisterController(
     AController* Exiting)
 {
     if (Exiting)
@@ -627,7 +635,11 @@ void ASlitherGameMode::Logout(
             WormSpawnComponent->UnregisterWormPawn(WormPawn);
         }
     }
+}
 
+void ASlitherGameMode::Logout(AController* Exiting)
+{
+    UnregisterController(Exiting);
     Super::Logout(Exiting);
 }
 
@@ -635,6 +647,7 @@ void ASlitherGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
     EndingPlay = true;
     SpawnRequests.Reset();
+    BotManagerComponent->ShutdownBots(this);
     Super::EndPlay(EndPlayReason);
 }
 

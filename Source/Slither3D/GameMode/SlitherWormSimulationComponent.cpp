@@ -4,6 +4,7 @@
 #include "SlitherFoodManagerComponent.h"
 #include "SlitherWormCollisionComponent.h"
 #include "SlitherWormSpawnComponent.h"
+#include "Slither3D/Bots/SlitherBotController.h"
 #include "GameFramework/Controller.h"
 #include "Slither3D/PlayerState/SlitherPlayerState.h"
 #include "Slither3D/WormPawn/SlitherBodyComponent.h"
@@ -210,6 +211,26 @@ void USlitherWormSimulationComponent::SimulateStep(
         StepStates.Emplace(State);
     }
 
+    FoodEntries = FoodManager->GatherCollisionEntries();
+
+    for (const FSlitherWormStepState& State : StepStates)
+    {
+        ASlitherWormPawn* WormPawn = State.WormPawn.Get();
+
+        if (!WormPawn)
+        {
+            continue;
+        }
+
+        AController* Controller = WormPawn->GetController();
+        ASlitherBotController* Bot = Cast<ASlitherBotController>(Controller);
+
+        if (Bot)
+        {
+            Bot->UpdateBotInput(Arena, FoodEntries, StepStates, StepSeconds, ServerTime);
+        }
+    }
+
     for (FSlitherWormStepState& State : StepStates)
     {
         if (const bool CanUse
@@ -254,8 +275,6 @@ void USlitherWormSimulationComponent::SimulateStep(
 
         ++StateIndex;
     }
-
-    FoodEntries = FoodManager->GatherCollisionEntries();
 
     CollisionManager->BuildCollisionGrid(
         StepStates, FoodEntries);

@@ -10,6 +10,7 @@
 
 class ASlitherArena;
 class ASlitherPlayerState;
+class USlitherBotManagerComponent;
 class USlitherFoodManagerComponent;
 class USlitherWormCollisionComponent;
 class USlitherWormSimulationComponent;
@@ -42,6 +43,9 @@ private:
 
     UPROPERTY(VisibleAnywhere, Category = "Collision")
     TObjectPtr<USlitherWormCollisionComponent> WormCollisionComponent = nullptr;
+
+    UPROPERTY(VisibleAnywhere, Category = "Bots")
+    TObjectPtr<USlitherBotManagerComponent> BotManagerComponent = nullptr;
 
     UPROPERTY(VisibleAnywhere, Category = "Food")
     TObjectPtr<USlitherFoodManagerComponent> FoodManagerComponent = nullptr;
@@ -98,6 +102,9 @@ public:
 
     bool TryRequestStartGame(
         AController* InController, const uint32 ExpectedLifeId);
+
+    void UnregisterController(
+        AController* Exiting);
 
     void Logout(
         AController* Exiting) override;

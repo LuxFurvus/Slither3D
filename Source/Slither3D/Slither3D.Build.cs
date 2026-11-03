@@ -12,6 +12,8 @@ public class Slither3D : ModuleRules
             "Core",
             "CoreUObject",
             "Engine",
+            "AIModule",
+            "GameplayTasks",
             "NetCore",
             "InputCore",
             "EnhancedInput",

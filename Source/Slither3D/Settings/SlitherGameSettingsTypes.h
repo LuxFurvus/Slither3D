@@ -32,6 +32,18 @@ public:
     static constexpr double SpawnGridSpacing = 200.0;
 };
 
+struct FSlitherSettingsBots
+{
+public:
+
+    static constexpr int32 BotCount = 10;
+    static constexpr double DecisionInterval = 0.1;
+    static constexpr double PredictionHorizon = 1.0;
+    static constexpr double ObstacleClearance = 32.0;
+    static constexpr double StuckInterval = 3.0;
+    static constexpr double EscapeDuration = 1.0;
+};
+
 struct FSlitherSettingsNetwork
 {
 public:
