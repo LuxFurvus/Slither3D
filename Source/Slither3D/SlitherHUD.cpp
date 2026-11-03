@@ -3,6 +3,10 @@
 
 #include "Blueprint/UserWidget.h"
 #include "Blueprint/WidgetBlueprintLibrary.h"
+#if PLATFORM_ANDROID
+#include "GameFramework/PlayerController.h"
+#include "PlayerController/SlitherPlayerInputComponent.h"
+#endif
 
 
 void ASlitherHUD::CloseWidgets()
@@ -38,6 +42,16 @@ bool ASlitherHUD::ShowWidget(
         return false;
     }
 
+#if PLATFORM_ANDROID
+    USlitherPlayerInputComponent* PlayerInputComponent
+        = PlayerController->FindComponentByClass<USlitherPlayerInputComponent>();
+
+    if (PlayerInputComponent && !HudWidget)
+    {
+        PlayerInputComponent->SetTouchGameplayEnabled(false);
+    }
+#endif
+
     const TSubclassOf<UUserWidget> WidgetClass
         = HudWidget ? PlayerHudClass : RestartMenuClass;
 
@@ -54,6 +68,12 @@ bool ASlitherHUD::ShowWidget(
         if (const bool Visible
             = Widget->IsInViewport())
         {
+#if PLATFORM_ANDROID
+            if (PlayerInputComponent)
+            {
+                PlayerInputComponent->SetTouchGameplayEnabled(HudWidget);
+            }
+#endif
             return true;
         }
     }
@@ -70,8 +90,27 @@ bool ASlitherHUD::ShowWidget(
         return false;
     }
 
+#if PLATFORM_ANDROID
+    if (HudWidget)
+    {
+        Widget->SetVisibility(ESlateVisibility::HitTestInvisible);
+    }
+    else
+    {
+        Widget->SetVisibility(ESlateVisibility::Visible);
+    }
+#endif
+
     const bool Added
         = Widget->AddToPlayerScreen(0);
+
+#if PLATFORM_ANDROID
+    if (PlayerInputComponent)
+    {
+        const bool GameplayEnabled = HudWidget && Added;
+        PlayerInputComponent->SetTouchGameplayEnabled(GameplayEnabled);
+    }
+#endif
 
     if (!Added)
     {

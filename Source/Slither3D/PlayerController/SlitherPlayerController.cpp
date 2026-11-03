@@ -56,6 +56,15 @@ void ASlitherPlayerController::BeginPlay()
     InitializeLocalPresentation();
 }
 
+void ASlitherPlayerController::SetupInputComponent()
+{
+    Super::SetupInputComponent();
+
+#if PLATFORM_ANDROID
+    PlayerInputComponent->BindInput(InputComponent);
+#endif
+}
+
 void ASlitherPlayerController::PlayerTick(
     const float DeltaSeconds)
 {

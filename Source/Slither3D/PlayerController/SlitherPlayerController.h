@@ -39,6 +39,8 @@ protected:
 
     void BeginPlay() override;
 
+    void SetupInputComponent() override;
+
 public:
 
     void ReceivedPlayer() override;
