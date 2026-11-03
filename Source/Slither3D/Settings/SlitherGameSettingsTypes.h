@@ -130,10 +130,10 @@ struct FSlitherSettingsFood
 {
 private:
 
-    static constexpr FLinearColor GreenColor{0.4f, 0.8f, 0.4f, 1.0f};
-    static constexpr FLinearColor BlueColor{0.4f, 0.8f, 1.0f, 1.0f};
-    static constexpr FLinearColor RedColor{1.0f, 0.4f, 0.4f, 1.0f};
-    static constexpr FLinearColor GoldColor{1.0f, 0.8f, 0.2f, 1.0f};
+    static constexpr FLinearColor GreenColor{0.0f, 1.0f, 0.0f, 1.0f};
+    static constexpr FLinearColor BlueColor{0.0f, 0.0f, 1.0f, 1.0f};
+    static constexpr FLinearColor RedColor{1.0f, 0.0f, 0.0f, 1.0f};
+    static constexpr FLinearColor GoldColor{1.0f, 1.0f, 0.0f, 1.0f};
 
 public:
 
